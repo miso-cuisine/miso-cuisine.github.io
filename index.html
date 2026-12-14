@@ -497,7 +497,7 @@ const fmtTime=m=>{m=+m||0;if(!m)return'—';if(m<60)return m+' min';const h=Math
 const total=r=>(+r.prep||0)+(+r.cook||0);
 
 /* ---------- État ---------- */
-const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null};
+const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:lsGet('imgmode')==='schema'?'schema':'photo'};
 try{S.fridge=JSON.parse(lsGet('fridge')||'[]')}catch(e){}
 const all=()=>[...BASE,...Object.values(S.mine)];
 const get=id=>BASE.find(r=>r.id===id)||S.mine[id];
@@ -547,7 +547,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 function ask(msg,ok){return new Promise(res=>{modal.innerHTML=`<div class="mc" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="mca"><button class="btn" data-m="0">Annuler</button><button class="btn tom" data-m="1">${esc(ok)}</button></div></div>`;modal.hidden=false;modal.onclick=e=>{const b=e.target.closest('[data-m]');if(!b&&e.target!==modal)return;modal.hidden=true;res(b?.dataset.m==='1')};modal.querySelector('[data-m="1"]').focus()})}
 const starsHTML=(id,v)=>`<div class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(n=>`<button data-star="${n}" data-id="${esc(id)}" aria-label="${n} sur 5" class="${n<=v?'on':''}">★</button>`).join('')}</div>`;
 const okImg=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,/.test(u)||(PWA&&/^https:\/\/[^\s"'<>]+$/.test(u)));
-function photoOf(r){const c=Object.values(S.cooks||{}).filter(x=>x.rid===r.id&&x.photo).sort((a,b)=>b.d-a.d)[0];if(c&&okImg(c.photo))return c.photo;return okImg(r.img)?r.img:''}
+function photoOf(r){if(S.imgMode==='schema')return'';const c=Object.values(S.cooks||{}).filter(x=>x.rid===r.id&&x.photo).sort((a,b)=>b.d-a.d)[0];if(c&&okImg(c.photo))return c.photo;if(okImg(r.img))return r.img;const b=S.bimg[r.id];return b&&okImg(b.img)?b.img:''}
 const imgTag=(u,cls)=>`<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
 function card(r){
   const m=S.meta[r.id]||{},[cl,col]=CATS[r.cat]||CATS.plat,rt=m.rating||0;
@@ -560,7 +560,7 @@ function card(r){
 /* ---------- Catalogue ---------- */
 const FILTERS=()=>`
 <div class="fbar"><div class="seg" role="group" aria-label="Origine">${[['all','Tout'],['base','Classiques'],['mine','Mes recettes'],['fav','Favoris']].map(([k,l])=>`<button data-f="src:${k}">${l}</button>`).join('')}</div>
-<label style="display:flex;gap:8px;align-items:center;font-weight:700">Trier <select class="sel" id="sort">${[['saison','De saison d\'abord'],['note','Ma note'],['total','Temps total'],['prep','Temps de préparation'],['budget','Budget'],['nom','Nom'],['oubli','Pas faites depuis longtemps'],['recent','Ajoutées récemment']].map(([k,l])=>`<option value="${k}" ${S.sort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+<label style="display:flex;gap:8px;align-items:center;font-weight:700">Trier <select class="sel" id="sort">${[['saison','De saison d\'abord'],['note','Ma note'],['total','Temps total'],['prep','Temps de préparation'],['budget','Budget'],['nom','Nom'],['oubli','Pas faites depuis longtemps'],['recent','Ajoutées récemment']].map(([k,l])=>`<option value="${k}" ${S.sort===k?'selected':''}>${l}</option>`).join('')}</select></label><div class="seg" role="group" aria-label="Affichage">${[['schema','Dessins'],['photo','Photos']].map(([k,l])=>`<button data-im="${k}" aria-pressed="${S.imgMode===k}">${l}</button>`).join('')}</div></div>
 <div class="chips" role="group" aria-label="Catégorie"><b>Type</b>${Object.entries(CATS).map(([k,[l,c]])=>`<button class="chip" data-f="cat:${k}" style="--c:${c}"><i></i>${esc(l)}</button>`).join('')}</div>
 <div class="chips" role="group" aria-label="Viande ou poisson"><b>Base</b><button class="chip" data-f="prot:viandes">Viandes</button>${Object.entries(PROT).map(([k,l])=>`<button class="chip" data-f="prot:${k}">${l}</button>`).join('')}</div>
 <div class="chips" role="group" aria-label="Saison, temps et budget"><b>Filtres</b><button class="chip" data-f="sea:now">De saison (${SEAS[NOW]})</button>${[1,2,3,4].filter(s=>s!==NOW).map(s=>`<button class="chip" data-f="sea:${s}">${SEAS[s]}</button>`).join('')}<button class="chip" data-f="time:30">≤ 30 min</button><button class="chip" data-f="time:60">≤ 1 h</button>${[1,2,3].map(b=>`<button class="chip" data-f="bud:${b}">${BUD[b]} ${BUDL[b]}</button>`).join('')}<button class="chip" data-f="robot:1">Robot cuiseur</button><button class="chip" data-f="norobot:1">Sans robot</button></div>`;
@@ -635,7 +635,7 @@ function ingHTML(r,idx){
 const timerBtns=(s,r,i)=>{const d=durations(s);return d.length?`<div class="tbs">${d.map(m=>`<button class="tbtn" data-timer="${m}" data-lab="${esc(r.title+' · étape '+(i+1))}">${I('timer')} Minuteur ${fmtTime(m)}</button>`).join('')}</div>`:''};
 const stepsHTML=r=>(r.steps||[]).map((s,i)=>`<li><span class="n">${i+1}</span><div><p>${stepText(s)}</p>${timerBtns(s,r,i)}</div></li>`).join('');
 function sourceHTML(r){
-  if(r.src==='base')return `Classique de la cuisine familiale, parmi les recettes les plus plébiscitées des grands sites français, texte réécrit pour MISO. <a href="https://www.marmiton.org/recettes/recherche.aspx?aqt=${encodeURIComponent(r.title)}" target="_blank" rel="noopener">Voir les avis sur Marmiton ↗</a>`;
+  if(r.src==='base')return `Classique de la cuisine familiale, parmi les recettes les plus plébiscitées des grands sites français, texte réécrit pour MISO. <a href="https://www.marmiton.org/recettes/recherche.aspx?aqt=${encodeURIComponent(r.title)}" target="_blank" rel="noopener">Voir les avis sur Marmiton ↗</a>${(b=>b&&b.img&&b.src?` · Photo : <a href="${esc(b.src)}" target="_blank" rel="noopener">${esc(b.title||'recette Marmiton')} ↗</a>`:'')(S.bimg[r.id])}`;
   let h='';try{if(r.url&&/^https:\/\//.test(r.url))h=` · Source : <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(new URL(r.url).hostname.replace(/^www\./,''))}</a>`}catch(e){}
   return (r.ai?'Idée proposée par Claude':'Ajoutée par toi')+(r.created?' le '+new Date(r.created).toLocaleDateString('fr-FR'):'')+h;
 }
@@ -643,6 +643,7 @@ function renderRecipe(id,keep){
   const r=get(id);
   if(!r){app.innerHTML=`<div class="wrap empty"><p>Recette introuvable.</p><a class="btn sun" href="#">Retour au catalogue</a></div>`;S.view='';return}
   S.view='rec';S.cur=id;
+  if(PWA&&S.imgMode==='photo'&&r.src==='base'&&!S.bimg[id])setTimeout(()=>basePhotos(id),300);
   const[cl,col]=CATS[r.cat]||CATS.plat,m=S.meta[id]||{},rb=isRobot(r),mine=r.src==='mine';
   const seas=(r.seasons||[]).length?r.seasons.map(s=>SEAS[s]).join(', '):'Toute l\'année';
   app.innerHTML=`<section class="rh" style="--c:${col}"><div class="wrap"><a class="back" href="#">${I('back')} Catalogue</a>
@@ -755,17 +756,17 @@ function renderForm(d){
 <label>Étapes<span class="hint">Une étape par ligne. Les réglages robot du type « 5 min / 100°C / vitesse 1 » sont reconnus et convertis pour le Mambo.</span><textarea id="f-steps" style="min-height:260px">${esc((d.steps||[]).join('\n'))}</textarea></label>
 <label>Astuce<textarea id="f-tips" style="min-height:80px">${esc(d.tips||'')}</textarea></label>
 <label>Adresse de la source<input id="f-url" type="url" value="${esc(d.url||'')}" placeholder="https://…"></label>
-<label>Photo (adresse de l'image)<span class="hint">Remplie toute seule à l'import par adresse. Ta photo « Je l'ai faite » passe devant.</span><input id="f-img" type="url" value="${esc(d.img||'')}" placeholder="https://…/photo.jpg"></label>
+<label>Photo (adresse de l'image)<span class="hint">Remplie toute seule à l'import par adresse. Ta photo « Je l'ai faite » passe devant.</span><input id="f-img" type="url" value="${esc(/^data:/.test(d.img||'')?(d.imgUrl||''):(d.img||''))}" placeholder="https://…/photo.jpg"></label>
 <p id="f-err" class="hint" style="color:var(--tom)" aria-live="polite"></p>
 <div class="bt"><button class="btn tom" type="submit">${I('check')} Enregistrer</button><a class="btn ghost" href="${editing?'#r-'+esc(d.id):'#'}">Annuler</a></div></form>`;
   $('#rf').addEventListener('submit',e=>{
     e.preventDefault();
     const v=id=>$('#'+id).value.trim(),lines=id=>$('#'+id).value.split('\n').map(x=>x.trim()).filter(Boolean);
-    const o={title:v('f-title'),serv:Math.max(1,+v('f-serv')||4),yu:v('f-yu')||'pers.',prep:+v('f-prep')||0,cook:+v('f-cook')||0,cat:v('f-cat'),prot:v('f-prot'),bud:+v('f-bud')||1,diff:+v('f-diff')||1,seasons:$$('input[name=sea]:checked').map(x=>+x.value),ing:lines('f-ing'),steps:lines('f-steps').filter(s=>!/^(?:[ée]tape\s*)?\d+\s*[:.)]?$/i.test(s)).map(s=>s.replace(/^(?:[ée]tape\s*\d+\s*[:.\-]?\s*|\d+\s*[.)]\s+)/i,'')),tips:v('f-tips'),url:v('f-url'),img:/^https:\/\//.test(v('f-img'))?v('f-img'):''};
+    const o={title:v('f-title'),serv:Math.max(1,+v('f-serv')||4),yu:v('f-yu')||'pers.',prep:+v('f-prep')||0,cook:+v('f-cook')||0,cat:v('f-cat'),prot:v('f-prot'),bud:+v('f-bud')||1,diff:+v('f-diff')||1,seasons:$$('input[name=sea]:checked').map(x=>+x.value),ing:lines('f-ing'),steps:lines('f-steps').filter(s=>!/^(?:[ée]tape\s*)?\d+\s*[:.)]?$/i.test(s)).map(s=>s.replace(/^(?:[ée]tape\s*\d+\s*[:.\-]?\s*|\d+\s*[.)]\s+)/i,'')),tips:v('f-tips'),url:v('f-url'),img:/^https:\/\//.test(v('f-img'))?v('f-img'):''};if(o.img&&o.img===d.imgUrl&&/^data:/.test(d.img||'')){o.img=d.img;o.imgUrl=d.imgUrl}else if(!o.img&&!v('f-img')&&/^data:/.test(d.img||'')&&!d.imgUrl){o.img=d.img}
     if(!o.title||!o.ing.length||!o.steps.length){$('#f-err').textContent='Il faut au moins un titre, un ingrédient et une étape (colle les étapes dans le champ Étapes).';return}
     o.id=editing?d.id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     o.created=editing?(d.created||Date.now()):Date.now();o.updated=Date.now();if(d.ai)o.ai=true;
-    saveRecipe(o);toast(editing?'Recette mise à jour':'Recette ajoutée à ton catalogue');location.hash='r-'+o.id;
+    saveRecipe(o);setTimeout(backfillImgs,1500);toast(editing?'Recette mise à jour':'Recette ajoutée à ton catalogue');location.hash='r-'+o.id;
   });
 }
 
@@ -1235,21 +1236,67 @@ async function importURL(u,st){
     S.draft=d;location.hash='nouvelle'}
   catch(e){st.textContent='La page n\'a pas pu être lue ('+(e.message||'erreur')+'). Vérifie l\'adresse ou essaie le copier-coller.'}
 }
-/* photos des recettes déjà importées par adresse */
+/* photos des recettes importées : copie réduite gardée dans MISO */
+async function copyImg(u,W=560,MAX=90000){
+  if(!PWA||!proxy()||!/^https:\/\//.test(u||''))return '';
+  try{
+    let res=null;try{res=await fetch(u,{referrerPolicy:'no-referrer'})}catch(e){}
+    if(!res||!res.ok||!/^image\//i.test(res.headers.get('content-type')||'')){res=await fetch(proxy()+(proxy().includes('?')?'&':'?')+'img=1&url='+encodeURIComponent(u));if(!res.ok||!/^image\//i.test(res.headers.get('content-type')||''))return ''}
+    const bm=await createImageBitmap(await res.blob());const w=Math.min(W,bm.width),h=Math.max(1,Math.round(bm.height*w/bm.width));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(bm,0,0,w,h);
+    let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>MAX&&q>.35){q-=.12;d=c.toDataURL('image/jpeg',q)}
+    return d.length<=MAX*1.35?d:'';
+  }catch(e){return ''}
+}
 let imgRun=false;
 async function backfillImgs(){
   if(imgRun||!PWA||!proxy())return;imgRun=true;
   try{
-    const todo=Object.values(S.mine).filter(r=>!r.img&&!r.imgTried&&/^https:\/\//.test(r.url||'')).slice(0,8);
+    const todo=Object.values(S.mine).filter(r=>(!r.img&&!r.imgTried&&/^https:\/\//.test(r.url||''))||(/^https:\/\//.test(r.img||'')&&!r.imgCopyTried)).slice(0,10);
+    let n=0;
     for(const r of todo){
-      let img='';
-      try{const res=await fetch(proxy()+(proxy().includes('?')?'&':'?')+'url='+encodeURIComponent(r.url));if(res.ok){const d=fromHTML(await res.text(),r.url);img=d.img||''}}catch(e){}
-      const cur=S.mine[r.id];if(!cur)continue;const{src,_rb,...o}=cur;saveRecipe(img?{...o,img}:{...o,imgTried:true});
+      let img=r.img||'';
+      if(!img){try{const res=await fetch(proxy()+(proxy().includes('?')?'&':'?')+'url='+encodeURIComponent(r.url));if(res.ok){const d=fromHTML(await res.text(),r.url);img=d.img||''}}catch(e){}}
+      const data=img?await copyImg(img):'';
+      const cur=S.mine[r.id];if(!cur)continue;const{src,_rb,...o}=cur;
+      if(!img){saveRecipe({...o,imgTried:true});continue}
+      if(data){delete o.imgCopyTried;saveRecipe({...o,img:data,imgUrl:img});n++}
+      else saveRecipe({...o,img,imgCopyTried:true});
     }
     if(todo.length&&S.view==='cat')updateGrid();
+    if(n&&S.view==='rec'&&S.cur)try{renderRecipe(S.cur,true)}catch(e){}
   }finally{imgRun=false}
 }
 setTimeout(backfillImgs,5000);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;S.imgMode=b.dataset.im;lsSet('imgmode',S.imgMode);document.querySelectorAll('[data-im]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.im===S.imgMode));if(S.view==='cat')updateGrid();toast(S.imgMode==='photo'?'Photos des plats':'Dessins');if(S.imgMode==='photo')basePhotos()});
+/* photos du catalogue : la recette la mieux classée sur Marmiton, photo gardée sur l'appareil */
+const pdb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const q=indexedDB.open('miso-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
+  const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('p',m),st=t.objectStore('p');const r=f(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+  return{all:()=>open().then(db=>new Promise((res,rej)=>{const o={},c=db.transaction('p').objectStore('p').openCursor();c.onsuccess=()=>{const x=c.result;if(x){o[x.key]=x.value;x.continue()}else res(o)};c.onerror=()=>rej(c.error)})),put:(k,v)=>tx('readwrite',st=>st.put(v,k))}})();
+const simpl=t=>norm(t).replace(/\b(au|a la|aux|du|de la|des|de|la|le|les|et|en|thermomix|mambo|robot|maison|facile)\b/g,' ').split(/[^a-z0-9]+/).filter(w=>w.length>2);
+async function findBasePhoto(r){
+  const P=proxy()+(proxy().includes('?')?'&':'?')+'url=';
+  const h=await (await fetch(P+encodeURIComponent('https://www.marmiton.org/recettes/recherche.aspx?aqt='+encodeURIComponent(r.title)))).text();
+  const links=[...new Set(h.match(/https:\/\/www\.marmiton\.org\/recettes\/recette_[a-z0-9-]+_\d+\.aspx/g)||[])].slice(0,8);if(!links.length)return null;
+  const w=simpl(r.title);const sc=l=>{const sl=l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-');return w.filter(x=>sl.some(y=>y.startsWith(x.slice(0,5)))).length};
+  const best=links.map((l,i)=>({l,s:sc(l)*10-i})).sort((a,b)=>b.s-a.s)[0];if(sc(best.l)<Math.min(2,w.length))return null;
+  const page=await (await fetch(P+encodeURIComponent(best.l))).text();const d=fromHTML(page,best.l);if(!d.img)return null;
+  const img=await copyImg(d.img,480,60000);return img?{img,src:best.l,title:d.title}:null;
+}
+let bRun=false;
+async function basePhotos(first){
+  if(!PWA||!proxy())return;if(bRun){if(first)setTimeout(()=>basePhotos(first),3000);return}bRun=true;
+  try{
+    const now=Date.now(),need=r=>{const b=S.bimg[r.id];return!b||(!b.img&&now-(b.at||0)>30*864e5)};
+    let list=BASE.filter(need);if(first){const f=list.find(r=>r.id===first);list=f?[f]:[]}else list=list.slice(0,12);
+    for(const r of list){
+      let v=null;try{v=await findBasePhoto(r)}catch(e){}
+      const rec={...(v||{}),at:Date.now()};S.bimg[r.id]=rec;try{await pdb.put(r.id,rec)}catch(e){}
+      if(v){if(S.view==='cat')updateGrid();else if(S.view==='rec'&&S.cur===r.id)try{renderRecipe(r.id,true)}catch(e){}}
+    }
+  }finally{bRun=false}
+}
+if(PWA)pdb.all().then(o=>{S.bimg=o||{};if(S.view==='cat')updateGrid();if(S.imgMode==='photo')setTimeout(basePhotos,8000)}).catch(()=>{});
 /* scan d'une recette papier */
 let tessP=null;
 function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{tessP=null;rej()};document.head.append(s)}))}
