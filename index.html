@@ -167,7 +167,7 @@ html{scroll-padding-top:72px}
 .ph h1{font-size:clamp(32px,5vw,48px)}
 .ph p{margin:10px 0 0;max-width:60ch;font-weight:500}
 .form{display:grid;gap:18px;max-width:880px;padding-top:24px;padding-bottom:70px}
-.form label,.fs{display:grid;gap:6px;font-weight:800}
+.form label,.fs{display:grid;gap:6px;font-weight:800}.form label.btn{display:inline-flex;flex-direction:row}
 .form input:not([type=checkbox]),.form select,.form textarea{border:2px solid var(--line);border-radius:12px;background:var(--card);min-height:48px;padding:10px 14px;font-size:16px;font-weight:400;width:100%}
 .form textarea{min-height:190px;resize:vertical;line-height:1.5}
 .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
@@ -847,15 +847,18 @@ function localParse(txt,url){
   return{title,serv,yu,cat,prot:cat==='dessert'?'veggie':guessProt(title+' '+ing.join(' ')),seasons:[],prep,cook,diff,bud,ing,steps,tips,url:url||'',fromImport:true,warn};
 }
 function renderImport(){
-  S.view='imp';
-  app.innerHTML=`<section class="ph"><div class="wrap"><a class="back" href="#">${I('back')} Catalogue</a><h1>Ajouter une recette</h1><p>Colle le texte d'une page de recette : l'appli enlève pubs, menus, histoires et commentaires, et garde la recette au propre.</p></div></section>
-<div class="wrap form imp">
-<div class="how"><h2>Depuis un site de recettes</h2><ol><li>Ouvre la recette dans ton navigateur et <b>affiche les étapes</b> si elles sont repliées (« Étapes », « Démarrer la recette »…).</li><li>Sélectionne tout le texte (appui long puis « Tout sélectionner ») et copie.</li><li>Colle-le ci-dessous et touche « Nettoyer la recette ». Tu pourras tout vérifier avant d'enregistrer.</li></ol><p class="hint">Page très longue ? Le téléphone coupe parfois le collage. Tu peux coller en plusieurs morceaux : chaque collage s'ajoute à la suite.</p></div>
-${PWA&&proxy()?`<div class="how" style="background:var(--sun);color:#12282c"><h2>Depuis une adresse</h2><div class="fin" style="margin-top:10px"><input id="u-url" type="url" style="background:#fff;color:#12282c;border-color:#fff" placeholder="https://www.marmiton.org/…" value="${esc(S.shareUrl||'')}" aria-label="Adresse de la recette"><button class="btn aub" id="u-go">${I('dl')} Importer</button></div><p id="u-st" class="hint" style="color:#12282c" aria-live="polite"></p></div>`:''}${PWA?`<div class="bt"><label class="btn ghost" style="cursor:pointer">${I('cam')} Scanner une recette papier<input type="file" id="i-scan" accept="image/*" capture="environment" hidden></label></div>`:''}
+  S.view='imp';const U=PWA&&proxy();
+  const urlBox=U?`<div class="how" style="background:var(--sun);color:#12282c;padding:20px"><h2 style="font-size:24px">Colle l'adresse de la recette</h2><p style="margin:6px 0 12px">Marmiton, Cookomix, 750g, Cuisine AZ… L'appli récupère les ingrédients et toutes les étapes, sans les pubs.</p><div class="fin"><input id="u-url" type="url" inputmode="url" style="background:#fff;color:#12282c;border-color:#fff" placeholder="https://www.marmiton.org/…" value="${esc(S.shareUrl||'')}" aria-label="Adresse de la recette"><button class="btn aub" id="u-go">${I('dl')} Importer</button></div><div class="bt" style="margin-top:10px">${navigator.clipboard&&navigator.clipboard.readText?`<button class="btn" id="u-paste" style="background:#fff;color:#12282c">${I('copy')} Coller l'adresse copiée</button>`:''}</div><p id="u-st" class="hint" style="color:#12282c;font-weight:600" aria-live="polite"></p><p class="hint" style="color:#12282c">Astuce : depuis la page de la recette dans Chrome, touche Partager puis MISO.</p></div>`:'';
+  const textPart=`${PWA?`<div class="bt"><label class="btn ghost" style="cursor:pointer">${I('cam')} Scanner une recette papier<input type="file" id="i-scan" accept="image/*" capture="environment" hidden></label></div>`:''}
 <label>Adresse de la page (facultatif, gardée comme source)<input id="i-url" type="url" placeholder="https://…"></label>
 <label>Texte de la recette<textarea id="i-txt" placeholder="Colle ici tout le texte de la page…"></textarea></label>
 <div class="bt"><button class="btn tom" id="i-loc">${I('spark')} Nettoyer la recette</button><a class="btn ghost" href="#nouvelle">Saisir à la main</a></div>
-<p id="i-st" class="hint" aria-live="polite"></p></div>`;
+<p id="i-st" class="hint" aria-live="polite"></p>`;
+  app.innerHTML=`<section class="ph"><div class="wrap"><a class="back" href="#">${I('back')} Catalogue</a><h1>Ajouter une recette</h1>${U?'':'<p>Colle le texte d\'une page de recette : l\'appli enlève pubs, menus, histoires et commentaires, et garde la recette au propre.</p>'}</div></section>
+<div class="wrap form imp">${urlBox}${U?`<details class="subs" style="background:var(--soft)"><summary>Autres façons : copier-coller le texte, scanner une recette papier, saisir à la main</summary><div class="form" style="padding:12px 0 0">${textPart}</div></details>`:textPart}</div>`;
+  if($('#u-paste'))$('#u-paste').onclick=async()=>{try{const t=(await navigator.clipboard.readText()||'').trim();const m=t.match(/https?:\/\/\S+/);if(!m){$('#u-st').textContent='Aucune adresse dans le presse-papiers : copie d\'abord l\'adresse de la recette.';return}$('#u-url').value=m[0];importURL(m[0],$('#u-st'))}catch(err){$('#u-st').textContent='Le téléphone n\'a pas autorisé la lecture : colle l\'adresse dans le champ (appui long, Coller).'}};
+  if($('#u-url')&&!S.shareUrl)setTimeout(()=>{try{$('#u-url').focus()}catch(e){}},50);
+  if($('#u-url'))$('#u-url').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#u-go').click()}});
   const st=$('#i-st'),ta=$('#i-txt');
   if($('#u-go')){const go2=()=>importURL($('#u-url').value.trim(),$('#u-st'));$('#u-go').onclick=go2;if(S.shareUrl){S.shareUrl='';go2()}}
   if($('#i-scan'))$('#i-scan').addEventListener('change',e=>{const f=e.target.files[0];if(f)scanPhoto(f,st);e.target.value=''});
