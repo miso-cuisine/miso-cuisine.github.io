@@ -1270,7 +1270,7 @@ async function backfillImgs(){
 setTimeout(backfillImgs,5000);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;S.imgMode=b.dataset.im;lsSet('imgmode',S.imgMode);document.querySelectorAll('[data-im]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.im===S.imgMode));if(S.view==='cat')updateGrid();toast(S.imgMode==='photo'?'Photos des plats':'Dessins');if(S.imgMode==='photo')basePhotos()});
 /* photos du catalogue : la recette la mieux classée sur Marmiton, photo gardée sur l'appareil */
-const pdb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const q=indexedDB.open('miso-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
+const pdb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const q=indexedDB.open('miso-photos',2);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('p'))q.result.createObjectStore('p')};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
   const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('p',m),st=t.objectStore('p');const r=f(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
   return{all:()=>open().then(db=>new Promise((res,rej)=>{const o={},c=db.transaction('p').objectStore('p').openCursor();c.onsuccess=()=>{const x=c.result;if(x){o[x.key]=x.value;x.continue()}else res(o)};c.onerror=()=>rej(c.error)})),put:(k,v)=>tx('readwrite',st=>st.put(v,k))}})();
 const simpl=t=>norm(t).replace(/\b(au|a la|aux|du|de la|des|de|la|le|les|et|en|thermomix|mambo|robot|maison|facile)\b/g,' ').split(/[^a-z0-9]+/).filter(w=>w.length>2);
