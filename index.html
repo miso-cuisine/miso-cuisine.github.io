@@ -564,7 +564,7 @@ function renderCatalogue(){
 <section class="wrap" id="seaS"><div class="sth"><h2>De saison ${SADJ[NOW]}</h2><button class="lnk" data-f="sea:now">Tout voir</button></div><div class="row" id="seaRow"></div></section>
 <section class="wrap" id="oldS" hidden><div class="sth"><h2>Ça fait longtemps</h2><span>tes recettes pas refaites depuis 3 semaines</span></div><div class="row" id="oldRow"></div></section>
 <section class="wrap"><div class="sth"><h2 id="gT">Toutes les recettes</h2><span id="cnt"></span></div><p class="mk">Catalogue de base : classiques parmi les plus plébiscités des grands sites français, textes réécrits. Note-les toi-même avec les étoiles.</p><div class="grid" id="grid"></div></section>
-<section class="wrap"><div class="data"><h2>Mes données</h2><p class="hint">Garde une copie de tes recettes, notes, menus et historique dans un fichier, pour la remettre plus tard ou sur un autre appareil.</p><div class="bt"><button class="btn aub" data-k="export" ${(S.dl||PWA)?'':'hidden'}>${I('dl')} Sauvegarder dans un fichier</button><label class="btn ghost" style="cursor:pointer">Importer une sauvegarde<input type="file" id="imp-f" accept=".json,application/json" hidden></label></div>${PWA?`<label style="display:grid;gap:6px;font-weight:700;margin-top:8px">Adresse du relais (import par adresse)<input id="px" class="pkq" style="margin:0" placeholder="https://recettes-relais.….workers.dev" value="${esc(proxy())}"></label>`:''}</div></section>`;
+<section class="wrap"><div class="data"><h2>Mes données</h2><p class="hint">Garde une copie de tes recettes, notes, menus et historique dans un fichier, pour la remettre plus tard ou sur un autre appareil.</p><div class="bt"><button class="btn aub" data-k="export" ${(S.dl||PWA)?'':'hidden'}>${I('dl')} Sauvegarder dans un fichier</button><label class="btn ghost" style="cursor:pointer">Importer une sauvegarde<input type="file" id="imp-f" accept=".json,application/json" hidden></label></div>${PWA?`<label style="display:grid;gap:6px;font-weight:700;margin-top:8px">Adresse du relais (import par adresse)<input id="px" class="pkq" style="margin:0" placeholder="https://miso-relais.g-laveau.workers.dev/" value="${esc(proxy())}"></label>`:''}</div></section>`;
   if($('#px'))$('#px').addEventListener('change',e=>{lsSet('proxy',e.target.value.trim());toast('Relais enregistré')});
   $('#imp-f').addEventListener('change',e=>{const f=e.target.files[0];if(f)importData(f);e.target.value=''});
   $('#q').addEventListener('input',e=>{S.q=e.target.value;updateGrid()});
@@ -1181,7 +1181,7 @@ function camLoop(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.on){camStop();G.resume=true}else if(!document.hidden&&G.resume&&!stepEl.hidden){G.resume=false;camStart()}});
 /* import par adresse : fiche recette cachée dans la page */
-const proxy=()=>(lsGet('proxy')||'').trim();
+const proxy=()=>(lsGet('proxy')||'https://miso-relais.g-laveau.workers.dev/').trim();
 function isoMin(s){const m=String(s||'').match(/P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);return m?(+m[1]||0)*60+(+m[2]||0):0}
 function fromHTML(html,url){
   const doc=new DOMParser().parseFromString(html,'text/html');
