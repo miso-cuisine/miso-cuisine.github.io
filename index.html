@@ -1279,16 +1279,16 @@ async function findBasePhoto(r){
   const h=await (await fetch(P+encodeURIComponent('https://www.marmiton.org/recettes/recherche.aspx?aqt='+encodeURIComponent(r.title)))).text();
   const links=[...new Set(h.match(/https:\/\/www\.marmiton\.org\/recettes\/recette_[a-z0-9-]+_\d+\.aspx/g)||[])].slice(0,8);if(!links.length)return null;
   const w=simpl(r.title);const sc=l=>{const sl=l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-');return w.filter(x=>sl.some(y=>y.startsWith(x.slice(0,5)))).length};
-  const best=links.map((l,i)=>({l,s:sc(l)*10-i})).sort((a,b)=>b.s-a.s)[0];if(sc(best.l)<Math.min(2,w.length))return null;
+  const ex=l=>l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-').filter(y=>y.length>2&&!/^(facile|maison|rapide|recette|traditionnelle|meilleure|grand|mere|express|leger|legere|classique|simple|aux|les|des|une|pour)$/.test(y)&&!w.some(x=>y.startsWith(x.slice(0,5)))).length;const best=links.map((l,i)=>({l,s:sc(l)*10-ex(l)*4-i})).sort((a,b)=>b.s-a.s)[0];if(sc(best.l)<Math.min(2,w.length))return null;
   const page=await (await fetch(P+encodeURIComponent(best.l))).text();const d=fromHTML(page,best.l);if(!d.img)return null;
-  const img=await copyImg(d.img,480,60000);return img?{img,src:best.l,title:d.title}:null;
+  const img=await copyImg(d.img,480,60000);return img?{img,src:best.l,title:d.title.replace(/\s*:\s*la meilleure recette\s*$/i,'').replace(/\s*:\s*recette[^:]*$/i,'')}:null;
 }
 let bRun=false;
 async function basePhotos(first){
   if(!PWA||!proxy())return;if(bRun){if(first)setTimeout(()=>basePhotos(first),3000);return}bRun=true;
   try{
     const now=Date.now(),need=r=>{const b=S.bimg[r.id];return!b||(!b.img&&now-(b.at||0)>30*864e5)};
-    let list=BASE.filter(need);if(first){const f=list.find(r=>r.id===first);list=f?[f]:[]}else list=list.slice(0,12);
+    let list=BASE.filter(need);if(first){const f=list.find(r=>r.id===first);list=f?[f]:[]}else list=list.slice(0,20);
     for(const r of list){
       let v=null;try{v=await findBasePhoto(r)}catch(e){}
       const rec={...(v||{}),at:Date.now()};S.bimg[r.id]=rec;try{await pdb.put(r.id,rec)}catch(e){}
