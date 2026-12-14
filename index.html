@@ -1191,9 +1191,10 @@ function fromHTML(html,url){
   if(rec){
     const steps=[];const walk=x=>{if(!x)return;if(typeof x==='string'){x.split(/\n+/).map(dec).filter(Boolean).forEach(s=>steps.push(s));return}if(Array.isArray(x)){x.forEach(walk);return}if(x.itemListElement)walk(x.itemListElement);else if(x.text)steps.push(dec(x.text));else if(x.name)steps.push(dec(x.name))};
     walk(rec.recipeInstructions);
-    const ing=[].concat(rec.recipeIngredient||rec.ingredients||[]).map(dec).filter(Boolean);
+    const steps2=steps.flatMap(s=>s.replace(/(\d)([A-ZÉÈÀÂ][a-zéèàâ])/g,'$1.\n$2').split('\n')).map(s=>s.trim()).filter(s=>s&&!/^ajoutez? le couvercle( avec le gobelet doseur)?\.?$/i.test(s));steps.length=0;steps.push(...steps2);
+    const ing=[].concat(rec.recipeIngredient||rec.ingredients||[]).map(dec).filter(Boolean).map(s=>{const m=s.match(/^(.*?\S)\s+[-–:]\s+([\d½¼¾].*)$/);return m?m[2]+' '+m[1].charAt(0).toLowerCase()+m[1].slice(1):s});
     const y=[].concat(rec.recipeYield||[]).map(String).join(' ');const serv=+((y.match(/\d+/)||[])[0])||4;
-    const title=dec(rec.name||'Ma recette');const cats=norm([].concat(rec.recipeCategory||[]).join(' '));
+    const title=dec(rec.name||'Ma recette').replace(/\s+(?:au|avec le|avec la|pour)\s+(?:thermomix|cookeo|robot|monsieur cuisine|companion|mambo).*$/i,'');const cats=norm([].concat(rec.recipeCategory||[]).join(' '));
     const cat=/dessert|patiss|gateau|gouter|sucre/.test(cats)?'dessert':/entree/.test(cats)?'entree':/apero|aperitif/.test(cats)?'apero':/soupe|potage|veloute/.test(cats)?'soupe':/accomp/.test(cats)?'accomp':/sauce/.test(cats)?'base':cats?'plat':guessCat(title+' '+ing.join(' '));
     const prep=isoMin(rec.prepTime),tot=isoMin(rec.totalTime);let cook=isoMin(rec.cookTime);if(!cook&&tot>prep)cook=tot-prep;
     const warn=[];if(!steps.length)warn.push('La page ne donnait pas les étapes : ajoute-les ci-dessous.');
