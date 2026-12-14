@@ -497,7 +497,7 @@ const fmtTime=m=>{m=+m||0;if(!m)return'—';if(m<60)return m+' min';const h=Math
 const total=r=>(+r.prep||0)+(+r.cook||0);
 
 /* ---------- État ---------- */
-const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:lsGet('imgmode')==='schema'?'schema':'photo'};
+const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:'photo'};
 try{S.fridge=JSON.parse(lsGet('fridge')||'[]')}catch(e){}
 const all=()=>[...BASE,...Object.values(S.mine)];
 const get=id=>BASE.find(r=>r.id===id)||S.mine[id];
@@ -560,7 +560,7 @@ function card(r){
 /* ---------- Catalogue ---------- */
 const FILTERS=()=>`
 <div class="fbar"><div class="seg" role="group" aria-label="Origine">${[['all','Tout'],['base','Classiques'],['mine','Mes recettes'],['fav','Favoris']].map(([k,l])=>`<button data-f="src:${k}">${l}</button>`).join('')}</div>
-<label style="display:flex;gap:8px;align-items:center;font-weight:700">Trier <select class="sel" id="sort">${[['saison','De saison d\'abord'],['note','Ma note'],['total','Temps total'],['prep','Temps de préparation'],['budget','Budget'],['nom','Nom'],['oubli','Pas faites depuis longtemps'],['recent','Ajoutées récemment']].map(([k,l])=>`<option value="${k}" ${S.sort===k?'selected':''}>${l}</option>`).join('')}</select></label><div class="seg" role="group" aria-label="Affichage">${[['schema','Dessins'],['photo','Photos']].map(([k,l])=>`<button data-im="${k}" aria-pressed="${S.imgMode===k}">${l}</button>`).join('')}</div></div>
+<label style="display:flex;gap:8px;align-items:center;font-weight:700">Trier <select class="sel" id="sort">${[['saison','De saison d\'abord'],['note','Ma note'],['total','Temps total'],['prep','Temps de préparation'],['budget','Budget'],['nom','Nom'],['oubli','Pas faites depuis longtemps'],['recent','Ajoutées récemment']].map(([k,l])=>`<option value="${k}" ${S.sort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
 <div class="chips" role="group" aria-label="Catégorie"><b>Type</b>${Object.entries(CATS).map(([k,[l,c]])=>`<button class="chip" data-f="cat:${k}" style="--c:${c}"><i></i>${esc(l)}</button>`).join('')}</div>
 <div class="chips" role="group" aria-label="Viande ou poisson"><b>Base</b><button class="chip" data-f="prot:viandes">Viandes</button>${Object.entries(PROT).map(([k,l])=>`<button class="chip" data-f="prot:${k}">${l}</button>`).join('')}</div>
 <div class="chips" role="group" aria-label="Saison, temps et budget"><b>Filtres</b><button class="chip" data-f="sea:now">De saison (${SEAS[NOW]})</button>${[1,2,3,4].filter(s=>s!==NOW).map(s=>`<button class="chip" data-f="sea:${s}">${SEAS[s]}</button>`).join('')}<button class="chip" data-f="time:30">≤ 30 min</button><button class="chip" data-f="time:60">≤ 1 h</button>${[1,2,3].map(b=>`<button class="chip" data-f="bud:${b}">${BUD[b]} ${BUDL[b]}</button>`).join('')}<button class="chip" data-f="robot:1">Robot cuiseur</button><button class="chip" data-f="norobot:1">Sans robot</button></div>`;
@@ -1268,7 +1268,6 @@ async function backfillImgs(){
   }finally{imgRun=false}
 }
 setTimeout(backfillImgs,5000);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;S.imgMode=b.dataset.im;lsSet('imgmode',S.imgMode);document.querySelectorAll('[data-im]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.im===S.imgMode));if(S.view==='cat')updateGrid();toast(S.imgMode==='photo'?'Photos des plats':'Dessins');if(S.imgMode==='photo')basePhotos()});
 /* photos du catalogue : la recette la mieux classée sur Marmiton, photo gardée sur l'appareil */
 const pdb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const q=indexedDB.open('miso-photos',2);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('p'))q.result.createObjectStore('p')};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
   const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('p',m),st=t.objectStore('p');const r=f(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
