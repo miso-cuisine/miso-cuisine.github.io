@@ -851,7 +851,7 @@ function renderImport(){
   app.innerHTML=`<section class="ph"><div class="wrap"><a class="back" href="#">${I('back')} Catalogue</a><h1>Ajouter une recette</h1><p>Colle le texte d'une page de recette : l'appli enlève pubs, menus, histoires et commentaires, et garde la recette au propre.</p></div></section>
 <div class="wrap form imp">
 <div class="how"><h2>Depuis un site de recettes</h2><ol><li>Ouvre la recette dans ton navigateur et <b>affiche les étapes</b> si elles sont repliées (« Étapes », « Démarrer la recette »…).</li><li>Sélectionne tout le texte (appui long puis « Tout sélectionner ») et copie.</li><li>Colle-le ci-dessous et touche « Nettoyer la recette ». Tu pourras tout vérifier avant d'enregistrer.</li></ol><p class="hint">Page très longue ? Le téléphone coupe parfois le collage. Tu peux coller en plusieurs morceaux : chaque collage s'ajoute à la suite.</p></div>
-${PWA&&proxy()?`<div class="how" style="background:var(--sun);color:#12282c"><h2>Depuis une adresse</h2><div class="fin" style="margin-top:10px"><input id="u-url" type="url" placeholder="https://www.marmiton.org/…" value="${esc(S.shareUrl||'')}" aria-label="Adresse de la recette"><button class="btn aub" id="u-go">${I('dl')} Importer</button></div><p id="u-st" class="hint" style="color:#12282c" aria-live="polite"></p></div>`:''}${PWA?`<div class="bt"><label class="btn ghost" style="cursor:pointer">${I('cam')} Scanner une recette papier<input type="file" id="i-scan" accept="image/*" capture="environment" hidden></label></div>`:''}
+${PWA&&proxy()?`<div class="how" style="background:var(--sun);color:#12282c"><h2>Depuis une adresse</h2><div class="fin" style="margin-top:10px"><input id="u-url" type="url" style="background:#fff;color:#12282c;border-color:#fff" placeholder="https://www.marmiton.org/…" value="${esc(S.shareUrl||'')}" aria-label="Adresse de la recette"><button class="btn aub" id="u-go">${I('dl')} Importer</button></div><p id="u-st" class="hint" style="color:#12282c" aria-live="polite"></p></div>`:''}${PWA?`<div class="bt"><label class="btn ghost" style="cursor:pointer">${I('cam')} Scanner une recette papier<input type="file" id="i-scan" accept="image/*" capture="environment" hidden></label></div>`:''}
 <label>Adresse de la page (facultatif, gardée comme source)<input id="i-url" type="url" placeholder="https://…"></label>
 <label>Texte de la recette<textarea id="i-txt" placeholder="Colle ici tout le texte de la page…"></textarea></label>
 <div class="bt"><button class="btn tom" id="i-loc">${I('spark')} Nettoyer la recette</button><a class="btn ghost" href="#nouvelle">Saisir à la main</a></div>
@@ -904,7 +904,8 @@ function renderFrigoResults(){
   $('#fr').innerHTML=list.map(({r,used,missing,cover})=>{const[cl,col]=CATS[r.cat]||CATS.plat;return `<article class="ri"><div class="sw" style="--c:${col}">${art(r.cat)}</div><div><h3><a href="#r-${esc(r.id)}">${esc(r.title)}</a></h3><p class="ok">Avec : <b>${esc(used.join(', '))}</b></p><p>${missing.length?'Il manque : '+esc(missing.slice(0,5).join(', '))+(missing.length>5?'…':''):'Tu as tout !'}</p><p>${esc(cl)} · ${fmtTime(total(r))} · ${BUD[r.bud]||'€'}${inSeason(r)?' · de saison':''}</p></div><div class="pct">${Math.round(cover*100)}%<small>des ingrédients</small></div></article>`}).join('')||'<p class="hint">Aucune recette du catalogue n\'utilise ces ingrédients. Demande des idées à Claude ci-dessous.</p>';
 }
 async function askGemini(prompt){
-  const r=await fetch(proxy(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),150000);let r;
+  try{r=await fetch(proxy(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal:ac.signal})}catch(e){throw{code:'timeout'}}finally{clearTimeout(tm)}
   if(r.status===501)throw{code:'nokey'};if(r.status===429)throw{code:'rate_limited'};
   const t=await r.text();if(!r.ok)throw{code:'http',message:t};
   const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'parse'};const o=JSON.parse(m[0]);if(o&&o.error&&!Array.isArray(o))throw{code:'api',message:o.error};return o;
@@ -912,13 +913,13 @@ async function askGemini(prompt){
 async function aiIdeas(){
   const st=$('#fst'),b=$('#fgo');
   if(!S.fridge.length){st.textContent='Ajoute d\'abord quelques ingrédients.';return}
-  b.disabled=true;st.textContent=(S.sample?'Claude':'L\'IA')+' réfléchit à des recettes…';
+  b.disabled=true;st.textContent=(S.sample?'Claude réfléchit à des recettes…':'L\'IA réfléchit à des recettes… (cela peut prendre jusqu\'à une minute)');
   const p=`Propose 3 recettes de cuisine familiale françaises ou du monde, réalistes et bien éprouvées, qui utilisent au mieux ces ingrédients : ${S.fridge.join(', ')}. On est en ${SEAS[NOW].toLowerCase()} en France : privilégie les produits de saison. On suppose disponibles sel, poivre, huile, beurre, farine, sucre, lait, œufs, ail, oignon. Varie les types (au moins un plat).
 Réponds UNIQUEMENT avec un tableau JSON de 3 objets :
 [{"title":string,"pitch":"une phrase qui donne envie","servings":4,"category":"apero"|"entree"|"soupe"|"plat"|"accomp"|"dessert","protein":"boeuf"|"porc"|"volaille"|"agneau"|"veau"|"poisson"|"veggie","seasons":[1-4],"prep":minutes,"cook":minutes,"difficulty":1|2|3,"budget":1|2|3,"ingredients":["200 g farine",…],"steps":["…"],"tips":string}]
 Ingrédients au format « quantité unité nom », étapes claires sans numéro, en français.`;
   try{const o=S.sample?await askJSON(p):await askGemini(p);S.aiIdeas=(Array.isArray(o)?o:o?.recipes||[]).slice(0,3).map(x=>({...fromAI(x),pitch:String(x.pitch||''),fromImport:false,ai:true}));st.textContent=S.aiIdeas.length?'':'Pas d\'idée cette fois, réessaie.';renderIdeas()}
-  catch(err){if(err?.code==='not_granted'){$('#fai').hidden=true}else if(err?.code==='nokey')st.textContent='Les idées IA ne sont pas encore activées (clé Gemini à ajouter dans le relais).';else st.textContent=err?.code==='rate_limited'?'Trop de demandes, réessaie dans une minute.':'Ça n\'a pas marché, réessaie.'}
+  catch(err){if(err?.code==='not_granted'){$('#fai').hidden=true}else if(err?.code==='timeout')st.textContent='L\'IA met trop de temps à répondre, réessaie un peu plus tard.';else if(err?.code==='nokey')st.textContent='Les idées IA ne sont pas encore activées (clé Gemini à ajouter dans le relais).';else st.textContent=err?.code==='rate_limited'?'Trop de demandes, réessaie dans une minute.':'Ça n\'a pas marché, réessaie.'}
   finally{b.disabled=false}
 }
 function renderIdeas(){
