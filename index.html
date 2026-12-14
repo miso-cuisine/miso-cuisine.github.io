@@ -560,7 +560,7 @@ const FILTERS=()=>`
 <div class="chips" role="group" aria-label="Saison, temps et budget"><b>Filtres</b><button class="chip" data-f="sea:now">De saison (${SEAS[NOW]})</button>${[1,2,3,4].filter(s=>s!==NOW).map(s=>`<button class="chip" data-f="sea:${s}">${SEAS[s]}</button>`).join('')}<button class="chip" data-f="time:30">≤ 30 min</button><button class="chip" data-f="time:60">≤ 1 h</button>${[1,2,3].map(b=>`<button class="chip" data-f="bud:${b}">${BUD[b]} ${BUDL[b]}</button>`).join('')}<button class="chip" data-f="robot:1">Robot cuiseur</button><button class="chip" data-f="norobot:1">Sans robot</button></div>`;
 function renderCatalogue(){
   S.view='cat';
-  app.innerHTML=`<section class="hero"><div class="wrap hg"><div><h1>Ce soir, on cuisine quoi&nbsp;?</h1><p>${BASE.length} grands classiques et tes propres recettes, sans pub, au bon nombre de portions, réglages Mambo inclus.</p></div>${art('plat','hart')}<div class="sr"><input id="q" type="search" placeholder="Une recette, un ingrédient…" aria-label="Rechercher" value="${esc(S.q)}"><a class="btn sun" href="#frigo">Que faire avec mon frigo&nbsp;?</a></div></div></section>
+  app.innerHTML=`<section class="hero"><div class="wrap hg"><div><h1>Ce soir, on cuisine quoi&nbsp;?</h1></div>${art('plat','hart')}<div class="sr"><input id="q" type="search" placeholder="Une recette, un ingrédient…" aria-label="Rechercher" value="${esc(S.q)}"><a class="btn sun" href="#frigo">Que faire avec mon frigo&nbsp;?</a></div></div></section>
 <section class="wrap fl" id="fl">${FILTERS()}</section>
 <section class="wrap" id="seaS"><div class="sth"><h2>De saison ${SADJ[NOW]}</h2><button class="lnk" data-f="sea:now">Tout voir</button></div><div class="row" id="seaRow"></div></section>
 <section class="wrap" id="oldS" hidden><div class="sth"><h2>Ça fait longtemps</h2><span>tes recettes pas refaites depuis 3 semaines</span></div><div class="row" id="oldRow"></div></section>
@@ -886,7 +886,7 @@ function renderFrigo(){
 <label class="chk" style="font-weight:600"><label><input type="checkbox" id="fb" ${S.basics?'checked':''}>J'ai les basiques (sel, poivre, huile, beurre, farine, sucre, lait, œufs, ail, oignon…)</label></label>
 <div class="sth" style="margin:6px 0 0"><h2>Recettes possibles</h2><span id="fc"></span></div>
 <div class="res" id="fr"></div>
-<div class="ai" id="fai" ${S.sample?'':'hidden'}><h2>Pas d'inspiration&nbsp;?</h2><p style="margin:0;color:#d3e3e0">Claude invente des recettes de saison avec tes ingrédients. Tu peux enregistrer celles qui te plaisent.</p><div class="bt"><button class="btn sun" id="fgo">${I('spark')} Proposer 3 idées</button></div><p id="fst" class="hint" style="color:#d3e3e0" aria-live="polite"></p><div id="fideas" style="display:grid;gap:10px"></div></div>
+<div class="ai" id="fai" ${(S.sample||(PWA&&proxy()))?'':'hidden'}><h2>Pas d'inspiration&nbsp;?</h2><p style="margin:0;color:#d3e3e0">${S.sample?'Claude':'L\'IA'} invente des recettes de saison avec tes ingrédients. Tu peux enregistrer celles qui te plaisent.</p><div class="bt"><button class="btn sun" id="fgo">${I('spark')} Proposer 3 idées</button></div><p id="fst" class="hint" style="color:#d3e3e0" aria-live="polite"></p><div id="fideas" style="display:grid;gap:10px"></div></div>
 </div>`;
   $('#ff').addEventListener('submit',e=>{e.preventDefault();const v=$('#fi').value;v.split(/[,;]+/).map(x=>x.trim()).filter(Boolean).forEach(addFridge);$('#fi').value='';$('#fi').focus()});
   $('#fb').addEventListener('change',e=>{S.basics=e.target.checked;renderFrigoResults()});
@@ -903,16 +903,22 @@ function renderFrigoResults(){
   $('#fc').textContent=list.length+' trouvée'+(list.length>1?'s':'');
   $('#fr').innerHTML=list.map(({r,used,missing,cover})=>{const[cl,col]=CATS[r.cat]||CATS.plat;return `<article class="ri"><div class="sw" style="--c:${col}">${art(r.cat)}</div><div><h3><a href="#r-${esc(r.id)}">${esc(r.title)}</a></h3><p class="ok">Avec : <b>${esc(used.join(', '))}</b></p><p>${missing.length?'Il manque : '+esc(missing.slice(0,5).join(', '))+(missing.length>5?'…':''):'Tu as tout !'}</p><p>${esc(cl)} · ${fmtTime(total(r))} · ${BUD[r.bud]||'€'}${inSeason(r)?' · de saison':''}</p></div><div class="pct">${Math.round(cover*100)}%<small>des ingrédients</small></div></article>`}).join('')||'<p class="hint">Aucune recette du catalogue n\'utilise ces ingrédients. Demande des idées à Claude ci-dessous.</p>';
 }
+async function askGemini(prompt){
+  const r=await fetch(proxy(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+  if(r.status===501)throw{code:'nokey'};if(r.status===429)throw{code:'rate_limited'};
+  const t=await r.text();if(!r.ok)throw{code:'http',message:t};
+  const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw{code:'parse'};const o=JSON.parse(m[0]);if(o&&o.error&&!Array.isArray(o))throw{code:'api',message:o.error};return o;
+}
 async function aiIdeas(){
   const st=$('#fst'),b=$('#fgo');
   if(!S.fridge.length){st.textContent='Ajoute d\'abord quelques ingrédients.';return}
-  b.disabled=true;st.textContent='Claude réfléchit à des recettes…';
+  b.disabled=true;st.textContent=(S.sample?'Claude':'L\'IA')+' réfléchit à des recettes…';
   const p=`Propose 3 recettes de cuisine familiale françaises ou du monde, réalistes et bien éprouvées, qui utilisent au mieux ces ingrédients : ${S.fridge.join(', ')}. On est en ${SEAS[NOW].toLowerCase()} en France : privilégie les produits de saison. On suppose disponibles sel, poivre, huile, beurre, farine, sucre, lait, œufs, ail, oignon. Varie les types (au moins un plat).
 Réponds UNIQUEMENT avec un tableau JSON de 3 objets :
 [{"title":string,"pitch":"une phrase qui donne envie","servings":4,"category":"apero"|"entree"|"soupe"|"plat"|"accomp"|"dessert","protein":"boeuf"|"porc"|"volaille"|"agneau"|"veau"|"poisson"|"veggie","seasons":[1-4],"prep":minutes,"cook":minutes,"difficulty":1|2|3,"budget":1|2|3,"ingredients":["200 g farine",…],"steps":["…"],"tips":string}]
 Ingrédients au format « quantité unité nom », étapes claires sans numéro, en français.`;
-  try{const o=await askJSON(p);S.aiIdeas=(Array.isArray(o)?o:o?.recipes||[]).slice(0,3).map(x=>({...fromAI(x),pitch:String(x.pitch||''),fromImport:false,ai:true}));st.textContent=S.aiIdeas.length?'':'Pas d\'idée cette fois, réessaie.';renderIdeas()}
-  catch(err){if(err?.code==='not_granted'){$('#fai').hidden=true}else st.textContent=err?.code==='rate_limited'?'Trop de demandes, réessaie dans une minute.':'Ça n\'a pas marché, réessaie.'}
+  try{const o=S.sample?await askJSON(p):await askGemini(p);S.aiIdeas=(Array.isArray(o)?o:o?.recipes||[]).slice(0,3).map(x=>({...fromAI(x),pitch:String(x.pitch||''),fromImport:false,ai:true}));st.textContent=S.aiIdeas.length?'':'Pas d\'idée cette fois, réessaie.';renderIdeas()}
+  catch(err){if(err?.code==='not_granted'){$('#fai').hidden=true}else if(err?.code==='nokey')st.textContent='Les idées IA ne sont pas encore activées (clé Gemini à ajouter dans le relais).';else st.textContent=err?.code==='rate_limited'?'Trop de demandes, réessaie dans une minute.':'Ça n\'a pas marché, réessaie.'}
   finally{b.disabled=false}
 }
 function renderIdeas(){
