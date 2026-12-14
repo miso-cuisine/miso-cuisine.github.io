@@ -93,8 +93,11 @@ html{scroll-padding-top:72px}
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s}
 .card:hover{transform:translateY(-2px)}
 .ct{display:block;background:var(--c);height:112px;position:relative}
+.ct .cimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rimg{width:100%;max-height:260px;object-fit:cover;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+@media(max-width:700px){.rhg .rimg{order:-1;max-height:200px}}
 .ct svg{position:absolute;right:6px;bottom:4px;width:64%;height:auto}
-.tt{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);color:#12282c;font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px}
+.tt{z-index:1;position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);color:#12282c;font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px}
 .cb{padding:12px 14px 14px;display:grid;gap:4px;flex:1;align-content:start}
 .cb h3{font-size:18px;line-height:1.15}
 .cb h3 a{text-decoration:none}
@@ -543,9 +546,12 @@ function refresh(){
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600)}
 function ask(msg,ok){return new Promise(res=>{modal.innerHTML=`<div class="mc" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="mca"><button class="btn" data-m="0">Annuler</button><button class="btn tom" data-m="1">${esc(ok)}</button></div></div>`;modal.hidden=false;modal.onclick=e=>{const b=e.target.closest('[data-m]');if(!b&&e.target!==modal)return;modal.hidden=true;res(b?.dataset.m==='1')};modal.querySelector('[data-m="1"]').focus()})}
 const starsHTML=(id,v)=>`<div class="stars" role="group" aria-label="Ma note">${[1,2,3,4,5].map(n=>`<button data-star="${n}" data-id="${esc(id)}" aria-label="${n} sur 5" class="${n<=v?'on':''}">★</button>`).join('')}</div>`;
+const okImg=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,/.test(u)||(PWA&&/^https:\/\/[^\s"'<>]+$/.test(u)));
+function photoOf(r){const c=Object.values(S.cooks||{}).filter(x=>x.rid===r.id&&x.photo).sort((a,b)=>b.d-a.d)[0];if(c&&okImg(c.photo))return c.photo;return okImg(r.img)?r.img:''}
+const imgTag=(u,cls)=>`<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
 function card(r){
   const m=S.meta[r.id]||{},[cl,col]=CATS[r.cat]||CATS.plat,rt=m.rating||0;
-  return `<article class="card"><a class="ct" href="#r-${esc(r.id)}" style="--c:${col}" tabindex="-1" aria-hidden="true">${art(r.cat)}<span class="tt">${fmtTime(total(r))}</span></a>
+  return `<article class="card"><a class="ct" href="#r-${esc(r.id)}" style="--c:${col}" tabindex="-1" aria-hidden="true">${art(r.cat)}${(u=>u?imgTag(u,'cimg'):'')(photoOf(r))}<span class="tt">${fmtTime(total(r))}</span></a>
 <div class="cb"><h3><a href="#r-${esc(r.id)}">${esc(r.title)}</a></h3><p class="cm">${esc(cl)} · ${esc(PROT[r.prot]||'')} · ${BUD[r.bud]||'€'}</p>
 <div class="cf">${rt?`<span class="st" aria-label="Ma note ${rt} sur 5">${'★'.repeat(rt)}</span>`:''}${inSeason(r)?'<span class="tag s">De saison</span>':''}${isRobot(r)?'<span class="tag r">Robot</span>':''}${r.src==='mine'?'<span class="tag m">Ma recette</span>':''}${(n=>n?`<span class="tag">Faite ${n}×</span>`:'')(cooksOf(r.id).length)}</div></div>
 <button class="fav" data-fav="${esc(r.id)}" aria-pressed="${!!m.fav}" aria-label="Favori">${I('heart')}</button></article>`;
@@ -642,7 +648,7 @@ function renderRecipe(id,keep){
   app.innerHTML=`<section class="rh" style="--c:${col}"><div class="wrap"><a class="back" href="#">${I('back')} Catalogue</a>
 <div class="rhg"><div><p class="kick">${esc(cl)} · ${esc(PROT[r.prot]||'')} · ${esc(seas)}${mine?' · Ma recette':''}</p><h1>${esc(r.title)}</h1>
 <ul class="facts"><li>Préparation<b>${fmtTime(r.prep)}</b></li><li>Cuisson<b>${fmtTime(r.cook)}</b></li><li>Total<b>${fmtTime(total(r))}</b></li><li>Budget<b>${BUD[r.bud]||'€'}</b></li><li>Difficulté<b>${DIFF[r.diff]||'Facile'}</b></li></ul>
-<div class="acts"><button class="btn aub" data-a="steps">${I('play')} Pas à pas</button>${starsHTML(id,m.rating||0)}<button class="btn ic" data-fav="${esc(id)}" aria-pressed="${!!m.fav}" aria-label="Favori">${I('heart')}</button><button class="btn" data-a="cook">${I('check')} Je l'ai faite</button><button class="btn" data-a="menu">${I('cal')} Au menu</button><button class="btn" data-a="shop">${I('cart')} Courses</button><button class="btn" data-a="copy">${I('copy')} Copier</button>${(S.dl||PWA)?`<button class="btn" data-a="img">${I('dl')} Fiche image</button>`:''}<button class="btn" data-a="edit">${I('edit')} ${mine?'Modifier':'Ma version'}</button>${mine?`<button class="btn ic" data-a="del" aria-label="Supprimer">${I('trash')}</button>`:''}</div></div>${art(r.cat,'rart')}</div></div></section>
+<div class="acts"><button class="btn aub" data-a="steps">${I('play')} Pas à pas</button>${starsHTML(id,m.rating||0)}<button class="btn ic" data-fav="${esc(id)}" aria-pressed="${!!m.fav}" aria-label="Favori">${I('heart')}</button><button class="btn" data-a="cook">${I('check')} Je l'ai faite</button><button class="btn" data-a="menu">${I('cal')} Au menu</button><button class="btn" data-a="shop">${I('cart')} Courses</button><button class="btn" data-a="copy">${I('copy')} Copier</button>${(S.dl||PWA)?`<button class="btn" data-a="img">${I('dl')} Fiche image</button>`:''}<button class="btn" data-a="edit">${I('edit')} ${mine?'Modifier':'Ma version'}</button>${mine?`<button class="btn ic" data-a="del" aria-label="Supprimer">${I('trash')}</button>`:''}</div></div>${(u=>u?imgTag(u,'rimg'):art(r.cat,'rart'))(photoOf(r))}</div></div></section>
 <div class="wrap rbody"><aside class="ingc"><h2>Ingrédients</h2><div id="porw">${porHTML(r)}</div><div id="ingl">${ingHTML(r)}</div>${subsHTML(r)}</aside>
 <div><div class="sh"><h2>Préparation</h2>${rb?robotSeg():''}</div><div id="mn">${rb?(S.robot==='mambo'?MNOTE:S.robot==='casserole'?CNOTE:''):''}</div><ol class="steps" id="stl">${stepsHTML(r)}</ol>
 ${r.tips?`<div class="tips"><h3>Astuce</h3><p>${esc(r.tips)}</p></div>`:''}
@@ -749,12 +755,13 @@ function renderForm(d){
 <label>Étapes<span class="hint">Une étape par ligne. Les réglages robot du type « 5 min / 100°C / vitesse 1 » sont reconnus et convertis pour le Mambo.</span><textarea id="f-steps" style="min-height:260px">${esc((d.steps||[]).join('\n'))}</textarea></label>
 <label>Astuce<textarea id="f-tips" style="min-height:80px">${esc(d.tips||'')}</textarea></label>
 <label>Adresse de la source<input id="f-url" type="url" value="${esc(d.url||'')}" placeholder="https://…"></label>
+<label>Photo (adresse de l'image)<span class="hint">Remplie toute seule à l'import par adresse. Ta photo « Je l'ai faite » passe devant.</span><input id="f-img" type="url" value="${esc(d.img||'')}" placeholder="https://…/photo.jpg"></label>
 <p id="f-err" class="hint" style="color:var(--tom)" aria-live="polite"></p>
 <div class="bt"><button class="btn tom" type="submit">${I('check')} Enregistrer</button><a class="btn ghost" href="${editing?'#r-'+esc(d.id):'#'}">Annuler</a></div></form>`;
   $('#rf').addEventListener('submit',e=>{
     e.preventDefault();
     const v=id=>$('#'+id).value.trim(),lines=id=>$('#'+id).value.split('\n').map(x=>x.trim()).filter(Boolean);
-    const o={title:v('f-title'),serv:Math.max(1,+v('f-serv')||4),yu:v('f-yu')||'pers.',prep:+v('f-prep')||0,cook:+v('f-cook')||0,cat:v('f-cat'),prot:v('f-prot'),bud:+v('f-bud')||1,diff:+v('f-diff')||1,seasons:$$('input[name=sea]:checked').map(x=>+x.value),ing:lines('f-ing'),steps:lines('f-steps').filter(s=>!/^(?:[ée]tape\s*)?\d+\s*[:.)]?$/i.test(s)).map(s=>s.replace(/^(?:[ée]tape\s*\d+\s*[:.\-]?\s*|\d+\s*[.)]\s+)/i,'')),tips:v('f-tips'),url:v('f-url')};
+    const o={title:v('f-title'),serv:Math.max(1,+v('f-serv')||4),yu:v('f-yu')||'pers.',prep:+v('f-prep')||0,cook:+v('f-cook')||0,cat:v('f-cat'),prot:v('f-prot'),bud:+v('f-bud')||1,diff:+v('f-diff')||1,seasons:$$('input[name=sea]:checked').map(x=>+x.value),ing:lines('f-ing'),steps:lines('f-steps').filter(s=>!/^(?:[ée]tape\s*)?\d+\s*[:.)]?$/i.test(s)).map(s=>s.replace(/^(?:[ée]tape\s*\d+\s*[:.\-]?\s*|\d+\s*[.)]\s+)/i,'')),tips:v('f-tips'),url:v('f-url'),img:/^https:\/\//.test(v('f-img'))?v('f-img'):''};
     if(!o.title||!o.ing.length||!o.steps.length){$('#f-err').textContent='Il faut au moins un titre, un ingrédient et une étape (colle les étapes dans le champ Étapes).';return}
     o.id=editing?d.id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     o.created=editing?(d.created||Date.now()):Date.now();o.updated=Date.now();if(d.ai)o.ai=true;
@@ -1212,7 +1219,8 @@ function fromHTML(html,url){
     const cat=/dessert|patiss|gateau|gouter|sucre/.test(cats)?'dessert':/entree/.test(cats)?'entree':/apero|aperitif/.test(cats)?'apero':/soupe|potage|veloute/.test(cats)?'soupe':/accomp/.test(cats)?'accomp':/sauce/.test(cats)?'base':cats?'plat':guessCat(title+' '+ing.join(' '));
     const prep=isoMin(rec.prepTime),tot=isoMin(rec.totalTime);let cook=isoMin(rec.cookTime);if(!cook&&tot>prep)cook=tot-prep;
     const warn=[];if(!steps.length)warn.push('La page ne donnait pas les étapes : ajoute-les ci-dessous.');
-    return{title,serv,yu:cat==='dessert'&&/part|portion/i.test(y)?'parts':'pers.',cat,prot:cat==='dessert'?'veggie':guessProt(title+' '+ing.join(' ')),seasons:[],prep,cook,diff:1,bud:1,ing,steps,tips:'',url,fromImport:true,warn};
+    const im=[].concat(rec.image||[])[0];let img=typeof im==='string'?im:(im&&(im.url||im.contentUrl))||'';if(!img)img=(doc.querySelector('meta[property="og:image"]')||{}).content||'';try{img=new URL(img,url).href}catch(e){img=''}if(!/^https:\/\//.test(img))img='';
+    return{img,title,serv,yu:cat==='dessert'&&/part|portion/i.test(y)?'parts':'pers.',cat,prot:cat==='dessert'?'veggie':guessProt(title+' '+ing.join(' ')),seasons:[],prep,cook,diff:1,bud:1,ing,steps,tips:'',url,fromImport:true,warn};
   }
   doc.querySelectorAll('script,style,noscript,svg,nav,footer,header,aside,form,iframe').forEach(e=>e.remove());
   doc.querySelectorAll('br,p,div,li,h1,h2,h3,h4,h5,tr,section,article,dt,dd').forEach(e=>e.append('\n'));
@@ -1227,6 +1235,21 @@ async function importURL(u,st){
     S.draft=d;location.hash='nouvelle'}
   catch(e){st.textContent='La page n\'a pas pu être lue ('+(e.message||'erreur')+'). Vérifie l\'adresse ou essaie le copier-coller.'}
 }
+/* photos des recettes déjà importées par adresse */
+let imgRun=false;
+async function backfillImgs(){
+  if(imgRun||!PWA||!proxy())return;imgRun=true;
+  try{
+    const todo=Object.values(S.mine).filter(r=>!r.img&&!r.imgTried&&/^https:\/\//.test(r.url||'')).slice(0,8);
+    for(const r of todo){
+      let img='';
+      try{const res=await fetch(proxy()+(proxy().includes('?')?'&':'?')+'url='+encodeURIComponent(r.url));if(res.ok){const d=fromHTML(await res.text(),r.url);img=d.img||''}}catch(e){}
+      const cur=S.mine[r.id];if(!cur)continue;const{src,_rb,...o}=cur;saveRecipe(img?{...o,img}:{...o,imgTried:true});
+    }
+    if(todo.length&&S.view==='cat')updateGrid();
+  }finally{imgRun=false}
+}
+setTimeout(backfillImgs,5000);
 /* scan d'une recette papier */
 let tessP=null;
 function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{tessP=null;rej()};document.head.append(s)}))}
