@@ -1,7 +1,7 @@
 # MISO
 
-Appli de recettes de cuisine (PWA) : https://miso-cuisine.github.io
+Appli de recettes sans pub : portions en un clic, pas à pas mains libres, réglages Cecotec Mambo, menus de la semaine, liste de courses, partage en famille.
 
-- `index.html` : toute l'appli
-- `sw.js` : fonctionnement hors connexion
-- `relais-cloudflare.js` : code du relais Cloudflare pour l'import par adresse (à coller dans un Worker)
+- Ouvrir l'appli : https://miso-cuisine.github.io
+- Pour modifier l'appli : lire **MODIFIER.md** (ce qui se fait sans code, et comment modifier avec Claude)
+- Consignes pour Claude : **CLAUDE.md**
