@@ -1438,13 +1438,41 @@ if(PWA)pdb.all().then(o=>{S.bimg=o||{};if(S.view==='cat')updateGrid();if(S.imgMo
 /* scan d'une recette papier */
 let tessP=null;
 function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{tessP=null;rej()};document.head.append(s)}))}
+/* prépare la photo : bon sens (EXIF), taille raisonnable, gris, contraste renforcé */
+async function prepScan(file,rot){
+  const bm=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const k=Math.min(1,2400/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k);
+  const sw=rot%180?h:w,sh=rot%180?w:h,c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d',{willReadFrequently:true});
+  x.translate(sw/2,sh/2);x.rotate(rot*Math.PI/180);x.drawImage(bm,-w/2,-h/2,w,h);
+  const im=x.getImageData(0,0,sw,sh),d=im.data,hist=new Uint32Array(256),g=new Uint8ClampedArray(sw*sh);
+  for(let p=0,q=0;p<d.length;p+=4,q++){const v=(d[p]*299+d[p+1]*587+d[p+2]*114)/1000|0;g[q]=v;hist[v]++}
+  {/* éclairage inégal : on divise par le fond flouté (ombres, coin sombre) */
+    const W=sw+1,I=new Float64Array(W*(sh+1)),r=Math.max(8,Math.round(Math.max(sw,sh)/40));
+    for(let y=0;y<sh;y++){let row=0;for(let x=0;x<sw;x++){row+=g[y*sw+x];I[(y+1)*W+x+1]=I[y*W+x+1]+row}}
+    const o=new Uint8ClampedArray(sw*sh);hist.fill(0);
+    for(let y=0;y<sh;y++){const y0=Math.max(0,y-r),y1=Math.min(sh,y+r+1);for(let x=0;x<sw;x++){const x0=Math.max(0,x-r),x1=Math.min(sw,x+r+1);
+      const m=(I[y1*W+x1]-I[y0*W+x1]-I[y1*W+x0]+I[y0*W+x0])/((y1-y0)*(x1-x0));const v=Math.min(255,g[y*sw+x]*235/Math.max(m,1));o[y*sw+x]=v;hist[v|0]++}}
+    g.set(o)}
+  const n=g.length;let lo=0,hi=255,a=0;while(a<n*.02&&lo<255)a+=hist[lo++];a=0;while(a<n*.02&&hi>0)a+=hist[hi--];if(hi<=lo){lo=0;hi=255}
+  for(let p=0,q=0;q<n;p+=4,q++){const v=Math.max(0,Math.min(255,(g[q]-lo)*255/(hi-lo)));d[p]=d[p+1]=d[p+2]=v}
+  x.setTransform(1,0,0,1,0,0);x.putImageData(im,0,0);return c;
+}
 async function scanPhoto(file,st){
   st.textContent='Lecture de la photo… (la première fois, l\'appli télécharge le lecteur de texte : patiente un peu)';
-  try{const T=await loadTess();const r=await T.recognize(file,'fra',{logger:m=>{if(m.status==='recognizing text')st.textContent='Lecture du texte : '+Math.round(m.progress*100)+' %'}});
-    const txt=r.data.text||'';const ta=$('#i-txt');if(ta){ta.value=txt;ta.dispatchEvent(new Event('input'))}
+  let wk=null;
+  try{const T=await loadTess();let pass='';
+    wk=await T.createWorker('fra',1,{logger:m=>{if(m.status==='recognizing text')st.textContent='Lecture du texte'+pass+' : '+Math.round(m.progress*100)+' %'}});
+    let best=null;
+    for(const [rot,lab] of [[0,''],[90,' (photo tournée)'],[270,' (photo tournée)'],[180,' (photo à l\'envers)']]){
+      pass=lab;const c=await prepScan(file,rot);const r=await wk.recognize(c);const conf=r.data.confidence||0;
+      if(!best||conf>best.conf)best={conf,txt:r.data.text||''};if(conf>=60)break;
+    }
+    const txt=best.txt;const ta=$('#i-txt');if(ta){ta.value=txt;ta.dispatchEvent(new Event('input'));const dt=ta.closest('details');if(dt)dt.open=true}
+    if(best.conf<45){st.textContent='La photo est difficile à lire. Reprends-la bien à plat, de face, avec beaucoup de lumière et sans reflet, en cadrant juste la recette.';return}
     const d=localParse(txt,'');if(!d.ing.length&&!d.steps.length){st.textContent='Texte lu, mais je n\'y trouve pas de recette claire : vérifie-le dans le champ ci-dessous.';return}
     S.draft=d;location.hash='nouvelle'}
   catch(e){st.textContent='Impossible de lire la photo (connexion internet nécessaire la première fois).'}
+  finally{try{wk&&wk.terminate()}catch(e){}}
 }
 /* partage Android vers l'appli */
 (()=>{if(!PWA)return;const q=new URLSearchParams(location.search);const raw=[q.get('url'),q.get('text'),q.get('title')].filter(Boolean).join(' ');if(!raw)return;const m=raw.match(/https?:\/\/\S+/);if(!m)return;S.shareUrl=m[0];history.replaceState(null,'',location.pathname+'#importer')})();
