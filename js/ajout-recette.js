@@ -32,7 +32,7 @@ function renderForm(d){
 /* ---------- Import ---------- */
 const AIP=txt=>`Tu extrais une recette de cuisine depuis le texte brut copié d'une page web (qui contient publicités, menus, commentaires, anecdotes…). Ne garde que la recette elle-même, sans rien inventer.
 Réponds UNIQUEMENT avec un objet JSON :
-{"title":string,"servings":number,"yieldUnit":"pers." ou une unité comme "parts" ou "cookies","category":"apero"|"entree"|"soupe"|"plat"|"accomp"|"dessert"|"base","protein":"boeuf"|"porc"|"volaille"|"agneau"|"veau"|"poisson"|"veggie","seasons":[nombres, 1=hiver 2=printemps 3=été 4=automne, vide si toute l'année],"prep":minutes,"cook":minutes,"difficulty":1|2|3,"budget":1|2|3,"ingredients":[string],"steps":[string],"tips":string}
+{"title":string,"servings":number,"yieldUnit":"pers." ou une unité comme "parts" ou "cookies","category":"apero"|"entree"|"soupe"|"plat"|"accomp"|"dessert"|"base","protein":"boeuf"|"porc"|"volaille"|"agneau"|"veau"|"poisson"|"veggie"|"vegan","seasons":[nombres, 1=hiver 2=printemps 3=été 4=automne, vide si toute l'année],"prep":minutes,"cook":minutes,"difficulty":1|2|3,"budget":1|2|3,"ingredients":[string],"steps":[string],"tips":string}
 Règles :
 - ingredients : une ligne par ingrédient, au format « quantité unité nom » (ex. "200 g farine", "2 c. à soupe huile d'olive", "3 œufs", "sel, poivre"). Les sous-parties en ligne commençant par "# " (ex. "# Pâte").
 - steps : une étape par élément, sans numéro, en français, phrases claires et complètes.

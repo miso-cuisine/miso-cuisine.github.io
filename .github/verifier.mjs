@@ -15,7 +15,7 @@ const code=charges.map(f=>fs.readFileSync(f,'utf8')).join('\n');
 try{new vm.Script('{'+code+'\n}')}catch(e){ko('Les fichiers js ensemble ne se lisent pas : '+e.message)}
 // 4. catalogue de recettes
 try{const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync('js/recettes.js','utf8')+'\n;this.__B=BASE',ctx);
-  const B=ctx.__B,ids=new Set(),cats='apero entree soupe plat accomp dessert base'.split(' '),prots='boeuf porc volaille agneau veau poisson veggie'.split(' ');
+  const B=ctx.__B,ids=new Set(),cats='apero entree soupe plat accomp dessert base'.split(' '),prots='boeuf porc volaille agneau veau poisson veggie vegan'.split(' ');
   for(const r of B){const q='recette « '+(r.title||r.id)+' » ('+r.id+') : ';
     if(!/^[a-z0-9-]+$/.test(r.id||''))ko(q+"identifiant : minuscules, chiffres et tirets seulement");
     if(ids.has(r.id))ko(q+'identifiant déjà utilisé par une autre recette');ids.add(r.id);

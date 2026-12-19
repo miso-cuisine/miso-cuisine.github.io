@@ -40,7 +40,7 @@ function filtered(){
     const m=S.meta[r.id]||{};
     if(S.src==='base'&&r.src!=='base'||S.src==='mine'&&r.src!=='mine'||S.src==='fav'&&!m.fav)return false;
     if(S.cat&&r.cat!==S.cat)return false;
-    if(S.prot&&(S.prot==='viandes'?!MEAT.includes(r.prot):r.prot!==S.prot))return false;
+    if(S.prot&&(S.prot==='viandes'?!MEAT.includes(r.prot):S.prot==='veggie'?!['veggie','vegan'].includes(r.prot):r.prot!==S.prot))return false;
     if(S.sea&&!(r.seasons||[]).includes(S.sea==='now'?NOW:+S.sea))return false;
     if(S.bud&&(r.bud||1)!==+S.bud)return false;
     if(S.time&&total(r)>+S.time)return false;

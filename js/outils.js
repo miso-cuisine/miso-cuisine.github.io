@@ -9,7 +9,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem('rtop.'+k,v)}catch(e){}};
 const app=$('#app'),stepEl=$('#step'),sheet=$('#sheet'),modal=$('#modal');
 
 const CATS={apero:['Apéritif','#7cc6e6'],entree:['Entrée','#f5a623'],soupe:['Soupe','#f39a2b'],plat:['Plat','#e2452a'],accomp:['Accompagnement','#dcbc8c'],dessert:['Dessert','#f4a7c3'],base:['Bases & sauces','#b9d46b']};
-const PROT={boeuf:'Bœuf',porc:'Porc',volaille:'Volaille',agneau:'Agneau',veau:'Veau',poisson:'Poisson',veggie:'Végétarien'};
+const PROT={boeuf:'Bœuf',porc:'Porc',volaille:'Volaille',agneau:'Agneau',veau:'Veau',poisson:'Poisson',veggie:'Végétarien',vegan:'Vegan'};
 const MEAT=['boeuf','porc','volaille','agneau','veau'];
 const SEAS={1:'Hiver',2:'Printemps',3:'Été',4:'Automne'};
 const NOW=(m=>m===11||m<2?1:m<5?2:m<8?3:4)(new Date().getMonth());
