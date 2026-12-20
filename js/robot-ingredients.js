@@ -36,8 +36,10 @@ function parseIng(line){
 function frac(v){const w=Math.floor(v+1e-9),r=v-w;let g='',W=w;if(r>=.875)W++;else if(r>=.6)g='¾';else if(r>=.4)g='½';else if(r>=.2)g='¼';return(W?String(W):'')+g||'¼'}
 function fmtQ(q,u,f){
   let v=q*f,U=u;
+  if(S.units==='ml'&&/^(cl|dl|l)$/.test(U)){v*={cl:10,dl:100,l:1000}[U];U='ml'}
+  else if(S.units==='cl'&&/^(ml|dl)$/.test(U)){v*=U==='ml'?.1:10;U='cl'}
   if(U==='kg'&&v<1){v*=1000;U='g'}else if(U==='g'&&v>=1000){v/=1000;U='kg'}
-  if(U==='ml'&&v>=1000){v/=1000;U='l'}else if(U==='l'&&v<1){v*=100;U='cl'}else if(U==='cl'&&v>=100){v/=100;U='l'}
+  if(U==='ml'&&v>=1000&&S.units!=='ml'){v/=1000;U='l'}else if(U==='l'&&v<1){v*=100;U='cl'}else if(U==='cl'&&v>=100&&S.units!=='cl'){v/=100;U='l'}
   let s;
   if(Math.abs(f-1)<1e-9&&U===u&&/^(g|mg|kg|ml|cl|dl|l|cm)$/.test(U))s=Math.round(v*100)/100;
   else if(U==='g'||U==='ml'||U==='mg')s=v<20?Math.round(v*2)/2:v<100?Math.round(v/5)*5:Math.round(v/10)*10;

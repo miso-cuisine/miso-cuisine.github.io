@@ -10,6 +10,7 @@ function route(){
   else if(h==='importer'){renderImport();$('[data-nav=add]').setAttribute('aria-current','page')}
   else if(h==='semaine'){renderPlan();$('[data-nav=semaine]').setAttribute('aria-current','page')}
   else if(h==='courses'){renderCourses();$('[data-nav=courses]').setAttribute('aria-current','page')}
+  else if(h==='reglages'){renderSettings();$('[data-nav=reglages]').setAttribute('aria-current','page')}
   else if(h==='frigo'){renderFrigo();$('[data-nav=frigo]').setAttribute('aria-current','page')}
   else if(h==='nouvelle'){renderForm(S.draft);S.draft=null;$('[data-nav=add]').setAttribute('aria-current','page')}
   else if(h.startsWith('modifier-'))renderForm(S.mine[h.slice(9)]);
@@ -63,7 +64,7 @@ document.addEventListener('click',async e=>{
     case'swinv':lsSet('swinv',lsGet('swinv')==='1'?'0':'1');toast('Sens du balayage inversé');break;case'shclose':sheet.hidden=true;break;
     case'copy':try{await navigator.clipboard.writeText(recipeText(ctx));toast('Recette copiée, prête à coller')}catch(err){toast('Copie impossible ici')}break;
     case'edit':if(ctx.src==='mine')location.hash='modifier-'+ctx.id;else{const{id,src,_rb,...c}=ctx;S.draft={...c,title:ctx.title+' (ma version)'};location.hash='nouvelle'}break;
-    case'hide':{const h=!(S.meta[ctx.id]||{}).hide;saveMeta(ctx.id,{hide:h});toast(h?'Recette retirée du catalogue (Mes données pour la remettre)':'Recette remise dans le catalogue');if(h)location.hash='';else renderRecipe(ctx.id,true)}break;
+    case'hide':{const h=!(S.meta[ctx.id]||{}).hide;saveMeta(ctx.id,{hide:h});toast(h?'Recette retirée du catalogue (Réglages pour la remettre)':'Recette remise dans le catalogue');if(h)location.hash='';else renderRecipe(ctx.id,true)}break;
     case'del':if(await ask(`Supprimer « ${ctx.title} » de ton catalogue ?`,'Supprimer')){const id=ctx.id;delete S.mine[id];delete S.meta[id];removeDoc(id);removeDoc('m-'+id);toast('Recette supprimée');location.hash=''}break;
   }
 });

@@ -12,16 +12,17 @@ Il n'y a rien à installer ni à compiler. Une modification enregistrée sur Git
 | Ajouter une recette | bouton **+** en haut (par adresse, texte copié, photo ou à la main) |
 | Modifier une de **mes** recettes (titre, photo, ingrédients, étapes…) | fiche de la recette → **Modifier** |
 | Modifier une recette **du catalogue** | sa fiche → **Ma version** (crée ma copie modifiable) |
-| Retirer une recette du catalogue que je n'aime pas | sa fiche → **Retirer du catalogue** ; pour la remettre : **Mes données** (en bas du catalogue) → **Tout remettre** |
+| Retirer une recette du catalogue que je n'aime pas | sa fiche → **Retirer du catalogue** ; pour la remettre : **Réglages** (roue dentée en haut) → **Tout remettre** |
 | Changer la photo d'un plat | **Je l'ai faite** avec une photo (elle passe devant), ou **Modifier** → champ Photo |
 | Noter, mettre en favori, écrire une note perso | sur la fiche de la recette |
 | Mode Mambo / Thermomix / casserole | sur la fiche de la recette (il est retenu) |
 | Envoyer une recette par WhatsApp, e-mail ou SMS | fiche de la recette → **Envoyer** (la personne l'ouvre dans MISO et peut l'enregistrer) |
-| Envoyer l’appli à quelqu’un | bouton **Partager MISO** sur l’accueil |
-| Inviter quelqu’un dans la famille | **Mes données** → Famille → **Inviter quelqu'un** / **Envoyer MISO à quelqu'un** |
-| Partage en famille | **Mes données** → Famille |
-| Sauvegarder ou remettre mes recettes | **Mes données** → Sauvegarder dans un fichier / Importer une sauvegarde |
-| Changer l'adresse du relais Cloudflare | **Mes données** → Adresse du relais |
+| Envoyer l’appli à quelqu’un | **Réglages** → **Envoyer MISO à quelqu’un** |
+| Mode robot par défaut, nombre de personnes par défaut, unité des liquides (ml / cl) | **Réglages** → Cuisine |
+| Inviter quelqu’un dans la famille | **Réglages** (roue dentée en haut) → Famille → **Inviter quelqu'un** / **Envoyer MISO à quelqu'un** |
+| Partage en famille | **Réglages** (roue dentée en haut) → Famille |
+| Sauvegarder ou remettre mes recettes | **Réglages** (roue dentée en haut) → Sauvegarder dans un fichier / Importer une sauvegarde |
+| Changer l'adresse du relais Cloudflare | **Réglages** (roue dentée en haut) → Adresse du relais |
 
 Si c'est dans ce tableau, inutile de toucher au code.
 
@@ -64,6 +65,7 @@ Tu m'aides à modifier MISO, mon appli de recettes (site statique sur GitHub Pag
 | `js/partage-sauvegarde.js` | « Je l'ai faite », fiche image, sauvegarde |
 | `js/appli-installee.js` | Appli installée : caméra, voix, import par adresse (`fromHTML`), photos, scan papier |
 | `js/famille.js` | Partage en famille (Firebase) |
+| `js/reglages-ecran.js` | Écran Réglages (roue dentée) |
 | `js/envoyer.js` | Bouton Envoyer (recette par lien), invitations, liens reçus `#recette=` et `#famille=` |
 | `js/routeur.js` | Navigation entre écrans et réaction aux boutons |
 | `js/donnees.js` | Enregistrement des données sur le téléphone |

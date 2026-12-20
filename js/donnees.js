@@ -1,10 +1,10 @@
 /* MISO : État de l'appli, enregistrement des données, petits composants */
 /* ---------- État ---------- */
-const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:'photo'};
+const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',units:lsGet('units')||'auto',q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:'photo'};
 try{S.fridge=JSON.parse(lsGet('fridge')||'[]')}catch(e){}
 const all=()=>[...BASE.filter(r=>!(S.meta[r.id]||{}).hide),...Object.values(S.mine)];
 const get=id=>BASE.find(r=>r.id===id)||S.mine[id];
-const servOf=r=>S.serv[r.id]||r.serv||4;
+const servOf=r=>S.serv[r.id]||(+lsGet('pers')&&/^pers/.test(r.yu||'pers.')?+lsGet('pers'):0)||r.serv||4;
 const factor=r=>servOf(r)/(r.serv||4);
 const rating=id=>(S.meta[id]||{}).rating||0;
 const inSeason=r=>(r.seasons||[]).includes(NOW);

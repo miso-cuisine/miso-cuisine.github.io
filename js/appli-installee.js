@@ -72,7 +72,7 @@ function fromHTML(html,url){
 }
 async function importURL(u,st){
   if(!/^https?:\/\//i.test(u)){st.textContent='Colle une adresse qui commence par https://';return}
-  if(!proxy()){st.textContent='Le relais n\'est pas encore réglé (en bas du catalogue, « Mes données »).';return}
+  if(!proxy()){st.textContent='Le relais n\'est pas encore réglé (Réglages, roue dentée en haut).';return}
   st.textContent='Je vais chercher la recette…';
   try{const r=await fetch(proxy()+(proxy().includes('?')?'&':'?')+'url='+encodeURIComponent(u));if(!r.ok)throw new Error(r.status);const html=await r.text();
     const d=fromHTML(html,u);if(!d.ing.length&&!d.steps.length){st.textContent='Je n\'ai pas trouvé de recette sur cette page. Essaie le copier-coller.';return}
