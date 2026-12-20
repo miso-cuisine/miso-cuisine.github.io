@@ -5,6 +5,7 @@ function route(){
   if(prev==='cat')S.catY=scrollY;
   if(!stepEl.hidden&&!h.startsWith('r-'))closeStep();
   $$('[data-nav]').forEach(a=>a.removeAttribute('aria-current'));
+  if(h.startsWith('recette=')||h.startsWith('famille=')){openReceived(h);return}
   if(h.startsWith('r-'))renderRecipe(h.slice(2));
   else if(h==='importer'){renderImport();$('[data-nav=add]').setAttribute('aria-current','page')}
   else if(h==='semaine'){renderPlan();$('[data-nav=semaine]').setAttribute('aria-current','page')}
@@ -49,6 +50,7 @@ document.addEventListener('click',async e=>{
     case'cook':cookDialog(ctx);break;
     case'menu':addToPlanDialog(ctx);break;
     case'shop':{cSnap();const n=addIngredients(ctx,factor(ctx),ctx.title);saveCourses();toast(n+' ingrédients ajoutés aux courses');break}
+    case'send':sendRecipe(ctx);break;
     case'print':printRecipe(ctx);break;
     case'img':{const b=await recipeImage(ctx);if(!b)break;if(PWA&&navigator.canShare){const f=new File([b],slug(ctx.title)+'.png',{type:'image/png'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:ctx.title});break}catch(err){if(err&&err.name==='AbortError')break}}}saveFile(slug(ctx.title)+'.png',b);break}
     case'steps':openStep(S.cur);break;

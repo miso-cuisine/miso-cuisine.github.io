@@ -16,6 +16,8 @@ Il n'y a rien à installer ni à compiler. Une modification enregistrée sur Git
 | Changer la photo d'un plat | **Je l'ai faite** avec une photo (elle passe devant), ou **Modifier** → champ Photo |
 | Noter, mettre en favori, écrire une note perso | sur la fiche de la recette |
 | Mode Mambo / Thermomix / casserole | sur la fiche de la recette (il est retenu) |
+| Envoyer une recette par WhatsApp, e-mail ou SMS | fiche de la recette → **Envoyer** (la personne l'ouvre dans MISO et peut l'enregistrer) |
+| Inviter quelqu'un (appli ou famille) | **Mes données** → Famille → **Inviter quelqu'un** / **Envoyer MISO à quelqu'un** |
 | Partage en famille | **Mes données** → Famille |
 | Sauvegarder ou remettre mes recettes | **Mes données** → Sauvegarder dans un fichier / Importer une sauvegarde |
 | Changer l'adresse du relais Cloudflare | **Mes données** → Adresse du relais |
@@ -61,6 +63,7 @@ Tu m'aides à modifier MISO, mon appli de recettes (site statique sur GitHub Pag
 | `js/partage-sauvegarde.js` | « Je l'ai faite », fiche image, sauvegarde |
 | `js/appli-installee.js` | Appli installée : caméra, voix, import par adresse (`fromHTML`), photos, scan papier |
 | `js/famille.js` | Partage en famille (Firebase) |
+| `js/envoyer.js` | Bouton Envoyer (recette par lien), invitations, liens reçus `#recette=` et `#famille=` |
 | `js/routeur.js` | Navigation entre écrans et réaction aux boutons |
 | `js/donnees.js` | Enregistrement des données sur le téléphone |
 | `sw.js` | Hors connexion et mises à jour (`VERSION` à augmenter, liste `CORE`) |
