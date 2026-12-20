@@ -267,3 +267,6 @@ body.stepping #toast{bottom:100px}
   #printv .pt{margin-top:12px;padding:8px 10px;border:1px solid #bbb;border-radius:6px;font-size:10.5pt;break-inside:avoid}
   #printv .ps{margin-top:14px;font-size:8.5pt;color:#666}
 }
+
+.hero .shr{margin-top:10px;color:#fff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.08)}
+.hero .shr:hover{background:rgba(255,255,255,.18)}

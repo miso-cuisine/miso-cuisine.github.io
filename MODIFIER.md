@@ -17,7 +17,8 @@ Il n'y a rien à installer ni à compiler. Une modification enregistrée sur Git
 | Noter, mettre en favori, écrire une note perso | sur la fiche de la recette |
 | Mode Mambo / Thermomix / casserole | sur la fiche de la recette (il est retenu) |
 | Envoyer une recette par WhatsApp, e-mail ou SMS | fiche de la recette → **Envoyer** (la personne l'ouvre dans MISO et peut l'enregistrer) |
-| Inviter quelqu'un (appli ou famille) | **Mes données** → Famille → **Inviter quelqu'un** / **Envoyer MISO à quelqu'un** |
+| Envoyer l’appli à quelqu’un | bouton **Partager MISO** sur l’accueil |
+| Inviter quelqu’un dans la famille | **Mes données** → Famille → **Inviter quelqu'un** / **Envoyer MISO à quelqu'un** |
 | Partage en famille | **Mes données** → Famille |
 | Sauvegarder ou remettre mes recettes | **Mes données** → Sauvegarder dans un fichier / Importer une sauvegarde |
 | Changer l'adresse du relais Cloudflare | **Mes données** → Adresse du relais |

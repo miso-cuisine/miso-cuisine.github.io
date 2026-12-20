@@ -37,8 +37,8 @@ async function sendRecipe(r){
     await sendLink(r.title,'Une recette pour toi sur MISO : « '+r.title+' »',url);
   }catch(e){toast('Envoi impossible sur cet appareil')}
 }
-async function sendInvite(){
-  const c=famCode();
+async function sendInvite(fam=true){
+  const c=fam&&famCode();
   if(c)await sendLink('Rejoins notre famille sur MISO','Rejoins notre famille sur MISO, l\'appli de recettes : nos recettes, nos menus et la liste de courses en commun. Ouvre ce lien puis installe l\'appli (menu du navigateur → « Installer » ou « Ajouter à l\'écran d\'accueil ») :',SITE+'#famille='+c);
   else await sendLink('MISO, l\'appli de recettes','Essaie MISO, une appli de recettes gratuite et sans pub. Ouvre ce lien puis installe-la (menu du navigateur → « Installer » ou « Ajouter à l\'écran d\'accueil ») :',SITE);
 }
