@@ -1,6 +1,6 @@
 /* MISO : État de l'appli, enregistrement des données, petits composants */
 /* ---------- État ---------- */
-const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',units:lsGet('units')||'auto',q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:'photo'};
+const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',units:lsGet('units')||'auto',members:{},by:null,q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:'photo'};
 try{S.fridge=JSON.parse(lsGet('fridge')||'[]')}catch(e){}
 const all=()=>[...BASE.filter(r=>!(S.meta[r.id]||{}).hide),...Object.values(S.mine)];
 const get=id=>BASE.find(r=>r.id===id)||S.mine[id];
@@ -20,10 +20,10 @@ async function write(docId,data){
 }
 async function removeDoc(docId){if((S.store==='cloud'||S.store==='family')&&S.db){try{await S.db.doc(`data/users/${S.uid}/${docId}`).delete()}catch(e){toast('La suppression a échoué.')}}else saveLocal()}
 function saveMeta(id,patch){const m={...(S.meta[id]||{}),...patch,kind:'m',rid:id};S.meta[id]=m;write('m-'+id,m)}
-function saveRecipe(o){S.mine[o.id]={...o,src:'mine'};write(o.id,{...o,kind:'r'})}
-function applySnap(snap){const mine={},meta={},cooks={};let plan=[],courses=[];
-  for(const d of snap.docs){const x=d.data();if(x.kind==='r')mine[d.id]={...x,id:d.id,src:'mine'};else if(x.kind==='m')meta[x.rid]=x;else if(x.kind==='plan')plan=[...(x.items||[])].map(o=>({...o}));else if(x.kind==='courses')courses=[...(x.items||[])].map(o=>({...o,src:[...(o.src||[])]}));else if(x.kind==='c')cooks[d.id]={...x,id:d.id}}
-  S.mine=mine;S.meta=meta;S.plan=plan;S.courses=courses;S.cooks=cooks}
+function saveRecipe(o){if(!S.mine[o.id]&&!o.byId&&typeof ME!=='undefined'&&myName())o={...o,by:myName(),byId:ME};S.mine[o.id]={...o,src:'mine'};write(o.id,{...o,kind:'r'})}
+function applySnap(snap){const mine={},meta={},cooks={},members={};let plan=[],courses=[];
+  for(const d of snap.docs){const x=d.data();if(x.kind==='r')mine[d.id]={...x,id:d.id,src:'mine'};else if(x.kind==='m')meta[x.rid]=x;else if(x.kind==='plan')plan=[...(x.items||[])].map(o=>({...o}));else if(x.kind==='courses')courses=[...(x.items||[])].map(o=>({...o,src:[...(o.src||[])]}));else if(x.kind==='c')cooks[d.id]={...x,id:d.id};else if(x.kind==='u')members[x.id]=x}
+  S.mine=mine;S.meta=meta;S.plan=plan;S.courses=courses;S.cooks=cooks;S.members=members}
 async function initDB(){
   if(!window.claude||!window.claude.use){useLocal();if(famCode()&&FB_CONFIG){famStart(famCode(),false).catch(()=>toast('Partage famille injoignable pour le moment'))}return}
   const to=setTimeout(useLocal,10000);
@@ -56,6 +56,6 @@ function card(r){
   const m=S.meta[r.id]||{},[cl,col]=CATS[r.cat]||CATS.plat,rt=m.rating||0;
   return `<article class="card"><a class="ct" href="#r-${esc(r.id)}" style="--c:${col}" tabindex="-1" aria-hidden="true">${art(r.cat)}${(u=>u?imgTag(u,'cimg'):'')(photoOf(r))}<span class="tt">${fmtTime(total(r))}</span></a>
 <div class="cb"><h3><a href="#r-${esc(r.id)}">${esc(r.title)}</a></h3><p class="cm">${esc(cl)} · ${esc(PROT[r.prot]||'')} · ${BUD[r.bud]||'€'}</p>
-<div class="cf">${rt?`<span class="st" aria-label="Ma note ${rt} sur 5">${'★'.repeat(rt)}</span>`:''}${inSeason(r)?'<span class="tag s">De saison</span>':''}${isRobot(r)?'<span class="tag r">Robot</span>':''}${r.src==='mine'?'<span class="tag m">Ma recette</span>':''}${(n=>n?`<span class="tag">Faite ${n}×</span>`:'')(cooksOf(r.id).length)}</div></div>
+<div class="cf">${rt?`<span class="st" aria-label="Ma note ${rt} sur 5">${'★'.repeat(rt)}</span>`:''}${inSeason(r)?'<span class="tag s">De saison</span>':''}${isRobot(r)?'<span class="tag r">Robot</span>':''}${r.src==='mine'?(famCode()&&r.by?`<span class="tag m">${esc(r.by)}</span>`:'<span class="tag m">Ma recette</span>'):''}${(n=>n?`<span class="tag">Faite ${n}×</span>`:'')(cooksOf(r.id).length)}</div></div>
 <button class="fav" data-fav="${esc(r.id)}" aria-pressed="${!!m.fav}" aria-label="Favori">${I('heart')}</button></article>`;
 }

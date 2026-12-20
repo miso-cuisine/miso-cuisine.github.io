@@ -18,7 +18,7 @@ async function famStart(code,merge){
   const local=merge?{mine:{...S.mine},meta:{...S.meta},plan:[...S.plan],courses:[...S.courses],cooks:{...S.cooks}}:null;
   const db=await famDB(code);S.db=db;S.uid='famille';let first=true;
   db.collection('data/users/famille').onSnapshot(snap=>{
-    applySnap(snap);S.store='family';setSync();
+    applySnap(snap);S.store='family';setSync();ensureMember();
     if(first&&local){first=false;
       for(const[id,r]of Object.entries(local.mine))if(!S.mine[id])saveRecipe(r);
       for(const[id,m]of Object.entries(local.meta))if(!S.meta[id])saveMeta(id,m);
@@ -34,7 +34,7 @@ async function famStart(code,merge){
 function famHTML(){
   if(!PWA||!FB_CONFIG)return'';
   const c=famCode();
-  return c?`<div class="how" style="margin-top:8px"><h2>Partage en famille</h2><p>Code de la famille : <b style="font-size:20px;letter-spacing:1px">${esc(c)}</b></p><p class="hint">Recettes ajoutées, notes, menus de la semaine, liste de courses et historique sont partagés entre tous les téléphones qui ont ce code.</p><div class="bt"><button class="btn aub" data-fam="invite">${I('send')} Inviter quelqu'un</button><button class="btn" data-fam="copy">${I('copy')} Copier le code</button><button class="btn ghost" data-fam="leave">Quitter la famille</button></div></div>`
+  return c?`<div class="how" style="margin-top:8px"><h2>Partage en famille</h2><p>Code de la famille : <b style="font-size:20px;letter-spacing:1px">${esc(c)}</b></p><p class="hint">Recettes ajoutées, notes, menus de la semaine, liste de courses et historique sont partagés entre tous les téléphones qui ont ce code.</p>${membersHTML()}<div class="bt"><button class="btn aub" data-fam="invite">${I('send')} Inviter quelqu'un</button><button class="btn" data-fam="copy">${I('copy')} Copier le code</button><button class="btn ghost" data-fam="leave">Quitter la famille</button></div></div>`
   :`<div class="how" style="margin-top:8px"><h2>Partage en famille</h2><p class="hint">Partage tes recettes, menus et liste de courses avec ton foyer : chacun installe MISO, puis entre le même code.</p><div class="bt"><button class="btn aub" data-fam="new">Créer une famille</button></div><div class="fin" style="margin-top:10px"><input id="famIn" placeholder="Code reçu (ex. ABCD-EFGH-JKLM)" aria-label="Code de la famille" autocomplete="off" style="text-transform:uppercase"><button class="btn" data-fam="join">Rejoindre</button></div></div>`;
 }
 async function famAction(a){
@@ -44,6 +44,8 @@ async function famAction(a){
   let code=a==='new'?newFamCode():(($('#famIn')||{}).value||'').trim().toUpperCase().replace(/\s+/g,'');
   if(a==='join'&&!/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)){toast('Le code doit ressembler à ABCD-EFGH-JKLM');return}
   if(a==='new'&&!await ask('Créer une famille ? Tes recettes ajoutées, notes, menus et courses seront partagés avec les téléphones qui auront le code.','Créer'))return;
+  if(!myName())await askName(a==='new'?'Ton prénom (tu seras l\'admin de la famille)':'Ton prénom, pour la famille');
+  lsSet('famrole',a==='new'?'admin':'invite');
   toast('Connexion…');
   try{saveLocal();await famStart(code,true);lsSet('fam',code);route()}
   catch(e){toast('Connexion impossible. Vérifie internet et réessaie.')}

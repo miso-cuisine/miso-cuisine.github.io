@@ -21,6 +21,8 @@ Il n'y a rien à installer ni à compiler. Une modification enregistrée sur Git
 | Mode robot par défaut, nombre de personnes par défaut, unité des liquides (ml / cl) | **Réglages** → Cuisine |
 | Inviter quelqu’un dans la famille | **Réglages** (roue dentée en haut) → Famille → **Inviter quelqu'un** / **Envoyer MISO à quelqu'un** |
 | Partage en famille | **Réglages** (roue dentée en haut) → Famille |
+| Mon prénom ou pseudo (affiché sur mes recettes) | **Réglages** → Mon profil |
+| Voir les recettes de la famille, ou d'une personne | Catalogue → **Famille**, puis la ligne **Par** (prénoms) |
 | Sauvegarder ou remettre mes recettes | **Réglages** (roue dentée en haut) → Sauvegarder dans un fichier / Importer une sauvegarde |
 | Changer l'adresse du relais Cloudflare | **Réglages** (roue dentée en haut) → Adresse du relais |
 
@@ -66,6 +68,7 @@ Tu m'aides à modifier MISO, mon appli de recettes (site statique sur GitHub Pag
 | `js/appli-installee.js` | Appli installée : caméra, voix, import par adresse (`fromHTML`), photos, scan papier |
 | `js/famille.js` | Partage en famille (Firebase) |
 | `js/reglages-ecran.js` | Écran Réglages (roue dentée) |
+| `js/profil.js` | Prénom, admin / invité, auteur des recettes, droits de modification |
 | `js/envoyer.js` | Bouton Envoyer (recette par lien), invitations, liens reçus `#recette=` et `#famille=` |
 | `js/routeur.js` | Navigation entre écrans et réaction aux boutons |
 | `js/donnees.js` | Enregistrement des données sur le téléphone |

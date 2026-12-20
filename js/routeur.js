@@ -63,9 +63,9 @@ document.addEventListener('click',async e=>{
     case'cam':if(G.on){camStop();renderStepHead()}else camStart();break;
     case'swinv':lsSet('swinv',lsGet('swinv')==='1'?'0':'1');toast('Sens du balayage inversé');break;case'shclose':sheet.hidden=true;break;
     case'copy':try{await navigator.clipboard.writeText(recipeText(ctx));toast('Recette copiée, prête à coller')}catch(err){toast('Copie impossible ici')}break;
-    case'edit':if(ctx.src==='mine')location.hash='modifier-'+ctx.id;else{const{id,src,_rb,...c}=ctx;S.draft={...c,title:ctx.title+' (ma version)'};location.hash='nouvelle'}break;
+    case'edit':if(canEdit(ctx))location.hash='modifier-'+ctx.id;else{const{id,src,_rb,...c}=ctx;S.draft={...c,title:ctx.title+' (ma version)'};location.hash='nouvelle'}break;
     case'hide':{const h=!(S.meta[ctx.id]||{}).hide;saveMeta(ctx.id,{hide:h});toast(h?'Recette retirée du catalogue (Réglages pour la remettre)':'Recette remise dans le catalogue');if(h)location.hash='';else renderRecipe(ctx.id,true)}break;
-    case'del':if(await ask(`Supprimer « ${ctx.title} » de ton catalogue ?`,'Supprimer')){const id=ctx.id;delete S.mine[id];delete S.meta[id];removeDoc(id);removeDoc('m-'+id);toast('Recette supprimée');location.hash=''}break;
+    case'del':if(!canEdit(ctx)){toast('Seuls '+(ctx.by||'son auteur')+' et l\'admin peuvent supprimer cette recette.');break}if(await ask(`Supprimer « ${ctx.title} » de ton catalogue ?`,'Supprimer')){const id=ctx.id;delete S.mine[id];delete S.meta[id];removeDoc(id);removeDoc('m-'+id);toast('Recette supprimée');location.hash=''}break;
   }
 });
 

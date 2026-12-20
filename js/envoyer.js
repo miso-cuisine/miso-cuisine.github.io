@@ -54,6 +54,7 @@ async function openReceived(h){
     if(famCode()===code){toast('Tu fais déjà partie de cette famille.');return true}
     if(!PWA){toast('Le partage en famille se fait dans l\'appli installée (miso-cuisine.github.io).');return true}
     if(await ask('Rejoindre la famille '+code+' ? Tu partageras les recettes, les menus et la liste de courses avec elle.','Rejoindre')){
+      if(!myName())await askName('Ton prénom, pour la famille');lsSet('famrole','invite');
       toast('Connexion…');try{saveLocal();await famStart(code,true);lsSet('fam',code);route();toast('Bienvenue dans la famille !')}catch(e){toast('Connexion impossible. Vérifie internet et réessaie.')}}
     return true}
   return false;
