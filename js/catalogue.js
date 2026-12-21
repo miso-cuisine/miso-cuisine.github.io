@@ -6,7 +6,7 @@ const FILTERS=()=>`
 ${famCode()&&authors().length?`<div class="chips" role="group" aria-label="Ajoutées par"><b>Par</b>${authors().map(n=>`<button class="chip" data-f="by:${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
 <div class="chips" role="group" aria-label="Catégorie"><b>Type</b>${Object.entries(CATS).map(([k,[l,c]])=>`<button class="chip" data-f="cat:${k}" style="--c:${c}"><i></i>${esc(l)}</button>`).join('')}</div>
 <div class="chips" role="group" aria-label="Viande ou poisson"><b>Base</b><button class="chip" data-f="prot:viandes">Viandes</button>${Object.entries(PROT).map(([k,l])=>`<button class="chip" data-f="prot:${k}">${l}</button>`).join('')}</div>
-<div class="chips" role="group" aria-label="Saison, temps et budget"><b>Filtres</b><button class="chip hl" data-f="healthy">🥗 Healthy</button><button class="chip" data-f="sea:now">De saison (${SEAS[NOW]})</button>${[1,2,3,4].filter(s=>s!==NOW).map(s=>`<button class="chip" data-f="sea:${s}">${SEAS[s]}</button>`).join('')}<button class="chip" data-f="time:30">≤ 30 min</button><button class="chip" data-f="time:60">≤ 1 h</button>${[1,2,3].map(b=>`<button class="chip" data-f="bud:${b}">${BUD[b]} ${BUDL[b]}</button>`).join('')}<button class="chip" data-f="robot:1">Robot cuiseur</button><button class="chip" data-f="norobot:1">Sans robot</button></div>`;
+<div class="chips" role="group" aria-label="Saison, temps et budget"><b>Filtres</b><button class="chip hl" data-f="healthy">🥗 Healthy</button><button class="chip" data-f="airfryer">Air fryer</button><button class="chip" data-f="sea:now">De saison (${SEAS[NOW]})</button>${[1,2,3,4].filter(s=>s!==NOW).map(s=>`<button class="chip" data-f="sea:${s}">${SEAS[s]}</button>`).join('')}<button class="chip" data-f="time:30">≤ 30 min</button><button class="chip" data-f="time:60">≤ 1 h</button>${[1,2,3].map(b=>`<button class="chip" data-f="bud:${b}">${BUD[b]} ${BUDL[b]}</button>`).join('')}<button class="chip" data-f="robot:1">Robot cuiseur</button><button class="chip" data-f="norobot:1">Sans robot</button></div>`;
 function renderCatalogue(){
   S.view='cat';
   app.innerHTML=`<section class="hero"><div class="wrap hg"><div><h1>Ce soir, on cuisine quoi&nbsp;?</h1></div>${art('plat','hart')}<div class="sr"><input id="q" type="search" placeholder="Une recette, un ingrédient…" aria-label="Rechercher" value="${esc(S.q)}"><a class="btn sun" href="#frigo">Que faire avec mon frigo&nbsp;?</a></div></div></section>
@@ -19,7 +19,7 @@ function renderCatalogue(){
   $('#sort').addEventListener('change',e=>{S.sort=e.target.value;updateGrid()});
   updateGrid();
 }
-const isOn=(k,v)=>k==='by'?S.by===v:k==='src'?S.src===v:k==='cat'?S.cat===v:k==='prot'?S.prot===v:k==='sea'?String(S.sea)===v:k==='bud'?String(S.bud)===v:k==='time'?String(S.time)===v:k==='robot'?S.robotOnly:k==='norobot'?!!S.noRobot:k==='healthy'?!!S.healthy:false;
+const isOn=(k,v)=>k==='by'?S.by===v:k==='src'?S.src===v:k==='cat'?S.cat===v:k==='prot'?S.prot===v:k==='sea'?String(S.sea)===v:k==='bud'?String(S.bud)===v:k==='time'?String(S.time)===v:k==='robot'?S.robotOnly:k==='norobot'?!!S.noRobot:k==='healthy'?!!S.healthy:k==='airfryer'?!!S.airfryer:false;
 function sorter(a,b){
   const t=(a.title||'').localeCompare(b.title||'','fr');
   switch(S.sort){
@@ -37,6 +37,7 @@ function sorter(a,b){
 const H_BAD=/friture|frire|feuillet|brisee|pate sablee|lardons?|chorizo|saucisse|saucisson|merguez|bacon|lard\b|reblochon|raclette|mascarpone|chantilly|mayonnaise|chocolat|caramel|confit|pate a choux|creme fraiche epaisse|beignet|brioche|sucre glace|cassonade|pain d'epices|crozets|gnocchi|ravioles|cheddar|frites|pain de mie/;
 const H_VEG=/tomate|courgette|aubergine|poivron|carotte|epinard|brocoli|chou|haricot|lentille|pois chiche|petits pois|salade|concombre|poireau|oignon|potiron|butternut|courge|patate douce|champignon|fenouil|celeri|avocat|quinoa|boulgour|roquette|asperge|betterave|radis|navet|cresson|persil|coriandre|basilic|menthe|citron|pomme|poire|fruits? rouges|mangue|myrtille|kiwi|orange|tofu|pousses|gingembre|ail\b/;
 const hCache={};
+const isAirFryer=r=>/air ?fryer|friteuse sans huile/i.test((r.steps||[]).join(' ')+' '+(r.title||''));
 function isHealthy(r){
   if((REGLAGES.healthyAjouter||[]).includes(r.id))return true;
   if((REGLAGES.healthyRetirer||[]).includes(r.id))return false;
@@ -67,6 +68,7 @@ function filtered(){
     if(S.time&&total(r)>+S.time)return false;
     if(S.robotOnly&&!isRobot(r))return false;
     if(S.healthy&&!isHealthy(r))return false;
+    if(S.airfryer&&!isAirFryer(r))return false;
     if(S.noRobot&&isRobot(r))return false;
     if(words.length){const h=norm(r.title+' '+(r.ing||[]).join(' '));if(!words.every(w=>h.includes(w)))return false}
     return true}).sort(sorter);
@@ -74,7 +76,7 @@ function filtered(){
 function updateGrid(){
   if(S.view!=='cat')return;
   $$('[data-f]').forEach(b=>{const[k,v]=b.dataset.f.split(':');b.setAttribute('aria-pressed',String(isOn(k,v)))});
-  const list=filtered(),any=S.healthy||S.by||S.cat||S.prot||S.sea||S.bud||S.time||S.robotOnly||S.noRobot||S.q.trim()||S.src!=='all';
+  const list=filtered(),any=S.airfryer||S.healthy||S.by||S.cat||S.prot||S.sea||S.bud||S.time||S.robotOnly||S.noRobot||S.q.trim()||S.src!=='all';
   $('#seaS').hidden=!!any;
   const old=all().filter(r=>{const l=lastCook(r.id);return l&&Date.now()-l>21*864e5}).sort((a,b)=>rating(b.id)-rating(a.id)||lastCook(a.id)-lastCook(b.id)).slice(0,12);
   $('#oldS').hidden=!!any||!old.length;if(old.length&&!any)$('#oldRow').innerHTML=old.map(card).join('');

@@ -1,6 +1,6 @@
 /* MISO : État de l'appli, enregistrement des données, petits composants */
 /* ---------- État ---------- */
-const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',units:lsGet('units')||'auto',members:{},by:null,healthy:false,q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:'photo'};
+const S={uid:null,db:null,store:'loading',mine:{},meta:{},robot:lsGet('robot')||'mambo',units:lsGet('units')||'auto',members:{},by:null,healthy:false,airfryer:false,q:'',src:'all',cat:null,prot:null,sea:null,bud:null,time:null,robotOnly:false,sort:'saison',serv:{},checked:{},view:'',cur:null,stepId:null,si:-1,timers:[],catY:0,sample:null,fridge:[],basics:true,aiIdeas:[],read:lsGet('read')==='1',dict:null,tts:null,listening:false,micOff:false,plan:[],courses:[],cooks:{},planOff:0,dl:null,bimg:{},imgMode:'photo'};
 try{S.fridge=JSON.parse(lsGet('fridge')||'[]')}catch(e){}
 const all=()=>[...BASE.filter(r=>!(S.meta[r.id]||{}).hide),...Object.values(S.mine)];
 const get=id=>BASE.find(r=>r.id===id)||S.mine[id];
@@ -56,6 +56,6 @@ function card(r){
   const m=S.meta[r.id]||{},[cl,col]=CATS[r.cat]||CATS.plat,rt=m.rating||0;
   return `<article class="card"><a class="ct" href="#r-${esc(r.id)}" style="--c:${col}" tabindex="-1" aria-hidden="true">${art(r.cat)}${(u=>u?imgTag(u,'cimg'):'')(photoOf(r))}<span class="tt">${fmtTime(total(r))}</span></a>
 <div class="cb"><h3><a href="#r-${esc(r.id)}">${esc(r.title)}</a></h3><p class="cm">${esc(cl)} · ${esc(PROT[r.prot]||'')} · ${BUD[r.bud]||'€'}</p>
-<div class="cf">${rt?`<span class="st" aria-label="Ma note ${rt} sur 5">${'★'.repeat(rt)}</span>`:''}${inSeason(r)?'<span class="tag s">De saison</span>':''}${isHealthy(r)?'<span class="tag h">Healthy</span>':''}${isRobot(r)?'<span class="tag r">Robot</span>':''}${r.src==='mine'?(famCode()&&r.by?`<span class="tag m">${esc(r.by)}</span>`:'<span class="tag m">Ma recette</span>'):''}${(n=>n?`<span class="tag">Faite ${n}×</span>`:'')(cooksOf(r.id).length)}</div></div>
+<div class="cf">${rt?`<span class="st" aria-label="Ma note ${rt} sur 5">${'★'.repeat(rt)}</span>`:''}${inSeason(r)?'<span class="tag s">De saison</span>':''}${isHealthy(r)?'<span class="tag h">Healthy</span>':''}${isAirFryer(r)?'<span class="tag r">Air fryer</span>':''}${isRobot(r)?'<span class="tag r">Robot</span>':''}${r.src==='mine'?(famCode()&&r.by?`<span class="tag m">${esc(r.by)}</span>`:'<span class="tag m">Ma recette</span>'):''}${(n=>n?`<span class="tag">Faite ${n}×</span>`:'')(cooksOf(r.id).length)}</div></div>
 <button class="fav" data-fav="${esc(r.id)}" aria-pressed="${!!m.fav}" aria-label="Favori">${I('heart')}</button></article>`;
 }
