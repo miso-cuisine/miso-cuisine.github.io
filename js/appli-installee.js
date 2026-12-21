@@ -121,15 +121,20 @@ async function findBasePhoto(r){
   const h=await (await fetch(P+encodeURIComponent('https://www.marmiton.org/recettes/recherche.aspx?aqt='+encodeURIComponent(r.title.replace(/\s*\(.*?\)/g,'').replace(/^(.*?) à l'air fryer$/i,'$1 air fryer'))))).text();
   const links=[...new Set(h.match(/https:\/\/www\.marmiton\.org\/recettes\/recette_[a-z0-9-]+_\d+\.aspx/g)||[])].slice(0,8);if(!links.length)return null;
   const w=simpl(r.title);const sc=l=>{const sl=l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-');return w.filter(x=>sl.some(y=>y.startsWith(x.slice(0,5)))).length};
-  const ex=l=>l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-').filter(y=>y.length>2&&!/^(facile|maison|rapide|recette|traditionnelle|meilleure|grand|mere|express|leger|legere|classique|simple|aux|les|des|une|pour)$/.test(y)&&!w.some(x=>y.startsWith(x.slice(0,5)))).length;const best=links.map((l,i)=>({l,s:sc(l)*10-ex(l)*4-i})).sort((a,b)=>b.s-a.s)[0];if(sc(best.l)<Math.min(2,w.length))return null;
-  const page=await (await fetch(P+encodeURIComponent(best.l))).text();const d=fromHTML(page,best.l);if(!d.img)return null;
-  const img=await copyImg(d.img,480,60000);return img?{img,src:best.l,title:d.title.replace(/\s*:\s*la meilleure recette\s*$/i,'').replace(/\s*:\s*recette[^:]*$/i,'')}:null;
+  const ex=l=>l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-').filter(y=>y.length>2&&!/^(facile|maison|rapide|recette|traditionnelle|meilleure|grand|mere|express|leger|legere|classique|simple|aux|les|des|une|pour)$/.test(y)&&!w.some(x=>y.startsWith(x.slice(0,5)))).length;const cands=links.map((l,i)=>({l,s:sc(l)*10-ex(l)*4-i})).sort((a,b)=>b.s-a.s).filter(c=>sc(c.l)>=Math.min(2,w.length)).slice(0,4);
+  for(const c of cands){  // on passe à la suivante si la recette n'a pas de vraie photo
+    const page=await (await fetch(P+encodeURIComponent(c.l))).text();const d=fromHTML(page,c.l);
+    if(!d.img||/default-recipe-picture|placeholder/i.test(d.img))continue;
+    const img=await copyImg(d.img,REGLAGES.photoLargeur||480,REGLAGES.photoPoidsMax||60000);
+    if(img)return{img,src:c.l,title:d.title.replace(/\s*:\s*la meilleure recette\s*$/i,'').replace(/\s*:\s*recette[^:]*$/i,'')};
+  }
+  return null;
 }
 let bRun=false,gT=0;const gridSoon=()=>{clearTimeout(gT);gT=setTimeout(()=>{if(S.view==='cat')updateGrid()},700)};
 async function basePhotos(first){
   if(!PWA||!proxy())return;if(bRun){if(first)setTimeout(()=>basePhotos(first),3000);return}bRun=true;
   try{
-    const now=Date.now(),need=r=>{const b=S.bimg[r.id];return!b||(!b.img&&(now-(b.at||0)>30*864e5||(b.at||0)<1797847200000))};
+    const now=Date.now(),need=r=>{const b=S.bimg[r.id];return!b||(!b.img&&now-(b.at||0)>30*864e5)};
     let list=BASE.filter(need);if(first){const f=list.find(r=>r.id===first);list=f?[f]:[]}const one=async r=>{
       let v=null;try{v=await findBasePhoto(r)}catch(e){}
       const rec={...(v||{}),at:Date.now()};S.bimg[r.id]=rec;try{await pdb.put(r.id,rec)}catch(e){}
@@ -138,7 +143,7 @@ async function basePhotos(first){
     let k=0;await Promise.all(Array.from({length:Math.min(4,list.length)},async()=>{while(k<list.length)await one(list[k++])}));
   }finally{bRun=false}
 }
-if(PWA)pdb.all().then(o=>{S.bimg=o||{};if(S.view==='cat')updateGrid();if(S.imgMode==='photo')setTimeout(basePhotos,8000)}).catch(()=>{});
+if(PWA)pdb.all().then(o=>{S.bimg=o||{};if(lsGet('phv')!=='3'){for(const k in S.bimg)if(!S.bimg[k].img)delete S.bimg[k];lsSet('phv','3')}if(S.view==='cat')updateGrid();if(S.imgMode==='photo')setTimeout(basePhotos,8000)}).catch(()=>{});
 /* scan d'une recette papier */
 let tessP=null;
 function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{tessP=null;rej()};document.head.append(s)}))}
