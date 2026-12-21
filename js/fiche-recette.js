@@ -42,6 +42,28 @@ function setServ(r,n){
   if(!stepEl.hidden)renderStep();
   if(!sheet.hidden)openSheet();
 }
+/* impression dans un cadre séparé : l'aperçu ne contient que la fiche (plus rapide et plus fiable) */
+const PRINT_CSS=`@page{margin:14mm}body{font-family:Figtree,system-ui,Arial,sans-serif;color:#111;background:#fff;margin:0}
+h1{font-family:Fraunces,Georgia,serif;font-size:24pt;margin:0 0 4px;line-height:1.1}.pk{font-size:10pt;color:#555;margin:0 0 10px}
+.pf{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:10.5pt;margin:0 0 12px;padding:8px 0;border-top:1.5px solid #111;border-bottom:1px solid #bbb}
+.pg{display:grid;grid-template-columns:34% 1fr;gap:20px;align-items:start}h2{font-family:Fraunces,Georgia,serif;font-size:14pt;margin:0 0 6px}
+ul{list-style:none;padding:0;margin:0;font-size:11pt}ul li{padding:3px 0;border-bottom:1px dotted #ccc;break-inside:avoid}ul li.ih{font-weight:700;border:0;padding-top:8px}ul b{margin-right:4px}
+ol{padding-left:20px;margin:0;font-size:11pt;line-height:1.45}ol li{margin:0 0 7px;break-inside:avoid}.rb{font-weight:700}.rb svg{display:none}
+img{width:100%;max-height:150px;object-fit:cover;border-radius:6px;margin:0 0 10px}.pt{margin-top:12px;padding:8px 10px;border:1px solid #bbb;border-radius:6px;font-size:10.5pt;break-inside:avoid}
+.ps{margin-top:14px;font-size:8.5pt;color:#666}`;
+function printFrame(html,title){
+  if(!PWA)return false;
+  try{
+    const old=$('#printf');if(old)old.remove();
+    const fr=document.createElement('iframe');fr.id='printf';fr.setAttribute('aria-hidden','true');
+    fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(fr);
+    const d=fr.contentDocument;d.open();d.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body>${html}</body></html>`);d.close();
+    let gone=false;const go=()=>{if(gone)return;gone=true;try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast('Impression impossible sur cet appareil.')}setTimeout(()=>fr.remove(),60000)};
+    const im=d.querySelector('img');if(im&&!im.complete){im.onload=im.onerror=()=>setTimeout(go,50);setTimeout(go,2500)}else setTimeout(go,100);
+    return true;
+  }catch(e){return false}
+}
 function printRecipe(r){
   const f=factor(r),m=S.meta[r.id]||{},ph=photoOf(r),pv=$('#printv');
   const ing=(r.ing||[]).map(l=>{const p=parseIng(l);if(p.h)return`<li class="ih">${esc(p.n)}</li>`;const q=p.q!=null&&!isNaN(p.q)?fmtQ(p.q,p.u,f):'';return`<li>${q?`<b>${esc(q)}</b>`:''}${esc(p.n)}</li>`}).join('');
@@ -52,6 +74,7 @@ function printRecipe(r){
 <div><h2>Préparation</h2><ol>${(r.steps||[]).map(x=>`<li>${stepText(x)}</li>`).join('')}</ol>
 ${r.tips?`<div class="pt"><b>Astuce :</b> ${esc(r.tips)}</div>`:''}${m.note?`<div class="pt"><b>Mes notes :</b> ${esc(m.note)}</div>`:''}</div></div>
 <p class="ps">${esc(src)} · imprimé depuis MISO le ${new Date().toLocaleDateString('fr-FR')}</p>`;
+  if(printFrame(pv.innerHTML,r.title)){pv.innerHTML='';return}
   pv.hidden=false;document.body.classList.add('printing');
   const done=()=>{document.body.classList.remove('printing');pv.hidden=true;pv.innerHTML=''};
   window.addEventListener('afterprint',done,{once:true});
