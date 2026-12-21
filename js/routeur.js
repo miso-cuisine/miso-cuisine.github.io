@@ -27,7 +27,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-f]');if(!t||t.closest('#modal'))return;
   const d=t.dataset,ctx=get(!stepEl.hidden?S.stepId:S.cur);
-  if(d.f){const[k,v]=d.f.split(':');if(k==='src')S.src=v;else if(k==='robot'){S.robotOnly=!S.robotOnly;S.noRobot=false}else if(k==='norobot'){S.noRobot=!S.noRobot;S.robotOnly=false}else S[k]=S[k]===v?null:v;if(t.classList.contains('lnk'))S.sea='now';updateGrid();return}
+  if(d.f){const[k,v]=d.f.split(':');if(k==='src')S.src=v;else if(k==='robot'){S.robotOnly=!S.robotOnly;S.noRobot=false}else if(k==='norobot'){S.noRobot=!S.noRobot;S.robotOnly=false}else if(k==='healthy')S.healthy=!S.healthy;else S[k]=S[k]===v?null:v;if(t.classList.contains('lnk'))S.sea='now';updateGrid();return}
   if(d.fav){e.preventDefault();const fav=!(S.meta[d.fav]||{}).fav;saveMeta(d.fav,{fav});$$('[data-fav]').forEach(b=>{if(b.dataset.fav===d.fav)b.setAttribute('aria-pressed',String(fav))});toast(fav?'Ajoutée aux favoris':'Retirée des favoris');if(S.view==='cat'&&S.src==='fav')updateGrid();return}
   if(d.star){const v=rating(d.id)===+d.star?0:+d.star;saveMeta(d.id,{rating:v});$$('.stars [data-star]').forEach(b=>{if(b.dataset.id===d.id)b.classList.toggle('on',+b.dataset.star<=v)});toast(v?`Ta note : ${v}/5`:'Note retirée');return}
   if(d.d&&ctx){setServ(ctx,servOf(ctx)+ +d.d);return}

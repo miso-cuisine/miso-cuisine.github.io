@@ -6,7 +6,7 @@ const FILTERS=()=>`
 ${famCode()&&authors().length?`<div class="chips" role="group" aria-label="Ajoutées par"><b>Par</b>${authors().map(n=>`<button class="chip" data-f="by:${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
 <div class="chips" role="group" aria-label="Catégorie"><b>Type</b>${Object.entries(CATS).map(([k,[l,c]])=>`<button class="chip" data-f="cat:${k}" style="--c:${c}"><i></i>${esc(l)}</button>`).join('')}</div>
 <div class="chips" role="group" aria-label="Viande ou poisson"><b>Base</b><button class="chip" data-f="prot:viandes">Viandes</button>${Object.entries(PROT).map(([k,l])=>`<button class="chip" data-f="prot:${k}">${l}</button>`).join('')}</div>
-<div class="chips" role="group" aria-label="Saison, temps et budget"><b>Filtres</b><button class="chip" data-f="sea:now">De saison (${SEAS[NOW]})</button>${[1,2,3,4].filter(s=>s!==NOW).map(s=>`<button class="chip" data-f="sea:${s}">${SEAS[s]}</button>`).join('')}<button class="chip" data-f="time:30">≤ 30 min</button><button class="chip" data-f="time:60">≤ 1 h</button>${[1,2,3].map(b=>`<button class="chip" data-f="bud:${b}">${BUD[b]} ${BUDL[b]}</button>`).join('')}<button class="chip" data-f="robot:1">Robot cuiseur</button><button class="chip" data-f="norobot:1">Sans robot</button></div>`;
+<div class="chips" role="group" aria-label="Saison, temps et budget"><b>Filtres</b><button class="chip hl" data-f="healthy">🥗 Healthy</button><button class="chip" data-f="sea:now">De saison (${SEAS[NOW]})</button>${[1,2,3,4].filter(s=>s!==NOW).map(s=>`<button class="chip" data-f="sea:${s}">${SEAS[s]}</button>`).join('')}<button class="chip" data-f="time:30">≤ 30 min</button><button class="chip" data-f="time:60">≤ 1 h</button>${[1,2,3].map(b=>`<button class="chip" data-f="bud:${b}">${BUD[b]} ${BUDL[b]}</button>`).join('')}<button class="chip" data-f="robot:1">Robot cuiseur</button><button class="chip" data-f="norobot:1">Sans robot</button></div>`;
 function renderCatalogue(){
   S.view='cat';
   app.innerHTML=`<section class="hero"><div class="wrap hg"><div><h1>Ce soir, on cuisine quoi&nbsp;?</h1></div>${art('plat','hart')}<div class="sr"><input id="q" type="search" placeholder="Une recette, un ingrédient…" aria-label="Rechercher" value="${esc(S.q)}"><a class="btn sun" href="#frigo">Que faire avec mon frigo&nbsp;?</a></div></div></section>
@@ -19,7 +19,7 @@ function renderCatalogue(){
   $('#sort').addEventListener('change',e=>{S.sort=e.target.value;updateGrid()});
   updateGrid();
 }
-const isOn=(k,v)=>k==='by'?S.by===v:k==='src'?S.src===v:k==='cat'?S.cat===v:k==='prot'?S.prot===v:k==='sea'?String(S.sea)===v:k==='bud'?String(S.bud)===v:k==='time'?String(S.time)===v:k==='robot'?S.robotOnly:k==='norobot'?!!S.noRobot:false;
+const isOn=(k,v)=>k==='by'?S.by===v:k==='src'?S.src===v:k==='cat'?S.cat===v:k==='prot'?S.prot===v:k==='sea'?String(S.sea)===v:k==='bud'?String(S.bud)===v:k==='time'?String(S.time)===v:k==='robot'?S.robotOnly:k==='norobot'?!!S.noRobot:k==='healthy'?!!S.healthy:false;
 function sorter(a,b){
   const t=(a.title||'').localeCompare(b.title||'','fr');
   switch(S.sort){
@@ -33,6 +33,27 @@ function sorter(a,b){
     default:return(inSeason(b)-inSeason(a))||rating(b.id)-rating(a.id)||t;
   }
 }
+/* « Healthy » : calcul automatique (réglable dans js/reglages.js : healthyAjouter / healthyRetirer) */
+const H_BAD=/friture|frire|feuillet|brisee|pate sablee|lardons?|chorizo|saucisse|saucisson|merguez|bacon|lard\b|reblochon|raclette|mascarpone|chantilly|mayonnaise|chocolat|caramel|confit|pate a choux|creme fraiche epaisse|beignet|brioche|sucre glace|cassonade|pain d'epices|crozets|gnocchi|ravioles|cheddar|frites|pain de mie/;
+const H_VEG=/tomate|courgette|aubergine|poivron|carotte|epinard|brocoli|chou|haricot|lentille|pois chiche|petits pois|salade|concombre|poireau|oignon|potiron|butternut|courge|patate douce|champignon|fenouil|celeri|avocat|quinoa|boulgour|roquette|asperge|betterave|radis|navet|cresson|persil|coriandre|basilic|menthe|citron|pomme|poire|fruits? rouges|mangue|myrtille|kiwi|orange|tofu|pousses|gingembre|ail\b/;
+const hCache={};
+function isHealthy(r){
+  if((REGLAGES.healthyAjouter||[]).includes(r.id))return true;
+  if((REGLAGES.healthyRetirer||[]).includes(r.id))return false;
+  const key=r.id+'|'+(r.ing||[]).length+'|'+(r.title||'');if(key in hCache)return hCache[key];
+  const nz=s=>norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const ing=(r.ing||[]).filter(l=>!String(l).startsWith('#')).map(nz);
+  let ok=!ing.some(l=>H_BAD.test(l));
+  if(ok){let fat=0,sug=0,che=0;
+    for(const l of ing){const m=l.match(/^(\d+(?:[.,]\d+)?)\s*(g|cl|ml|c\. ?a soupe)?/),v=m?+m[1].replace(',','.'):0,u=m?m[2]||'':'';
+      if(/\bbeurre\b(?! de cacahuete)/.test(l))fat+=u==='g'?v:/soupe/.test(u)?v*15:20;
+      if(/\bcreme\b(?! de coco)/.test(l))fat+=u==='cl'?v*3.5:u==='g'?v*.35:10;
+      if(/\bsucre\b|\bmiel\b|sirop/.test(l))sug+=u==='g'?v:/soupe/.test(u)?v*15:10;
+      if(/fromage|parmesan|comte|emmental|mozzarella|feta|gruyere|chevre|ricotta|halloumi/.test(l))che+=u==='g'?v:/boule/.test(l)?v*125:50}
+    const n=r.serv||4;ok=fat/n<=15&&sug/n<=20&&che/n<=40;
+    if(ok){const veg=ing.filter(l=>H_VEG.test(l)).length;ok=r.cat==='dessert'?false:veg>=3||(r.prot==='poisson'&&veg>=2)}}
+  return hCache[key]=ok;
+}
 function filtered(){
   const words=norm(S.q).split(/\s+/).filter(Boolean);
   return all().filter(r=>{
@@ -45,6 +66,7 @@ function filtered(){
     if(S.bud&&(r.bud||1)!==+S.bud)return false;
     if(S.time&&total(r)>+S.time)return false;
     if(S.robotOnly&&!isRobot(r))return false;
+    if(S.healthy&&!isHealthy(r))return false;
     if(S.noRobot&&isRobot(r))return false;
     if(words.length){const h=norm(r.title+' '+(r.ing||[]).join(' '));if(!words.every(w=>h.includes(w)))return false}
     return true}).sort(sorter);
@@ -52,7 +74,7 @@ function filtered(){
 function updateGrid(){
   if(S.view!=='cat')return;
   $$('[data-f]').forEach(b=>{const[k,v]=b.dataset.f.split(':');b.setAttribute('aria-pressed',String(isOn(k,v)))});
-  const list=filtered(),any=S.by||S.cat||S.prot||S.sea||S.bud||S.time||S.robotOnly||S.noRobot||S.q.trim()||S.src!=='all';
+  const list=filtered(),any=S.healthy||S.by||S.cat||S.prot||S.sea||S.bud||S.time||S.robotOnly||S.noRobot||S.q.trim()||S.src!=='all';
   $('#seaS').hidden=!!any;
   const old=all().filter(r=>{const l=lastCook(r.id);return l&&Date.now()-l>21*864e5}).sort((a,b)=>rating(b.id)-rating(a.id)||lastCook(a.id)-lastCook(b.id)).slice(0,12);
   $('#oldS').hidden=!!any||!old.length;if(old.length&&!any)$('#oldRow').innerHTML=old.map(card).join('');

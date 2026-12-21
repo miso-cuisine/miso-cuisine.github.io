@@ -87,6 +87,7 @@ Tu m'aides à modifier MISO, mon appli de recettes (site statique sur GitHub Pag
 | Changer un texte de l'accueil | `js/catalogue.js` | le texte affiché |
 | Ajouter un remplacement d'ingrédient | `js/remplacements.js` | `const SUBS=[` |
 | Ranger un ingrédient dans un autre rayon | `js/courses-menus.js` | `const RAY=[` |
+| Mettre ou enlever une recette du filtre Healthy | `js/reglages.js` | `healthyAjouter` / `healthyRetirer` (y mettre l'identifiant, le nom après `#r-` dans l'adresse) |
 | Ajouter un légume de saison | `js/outils.js` | `const SEASONAL=` |
 | Ajouter un mot pour la commande vocale | `js/fiche-recette.js` | `function voiceCmd` |
 | Ajouter une unité (ex. « gobelet ») | `js/robot-ingredients.js` | `const UNIT=` |
