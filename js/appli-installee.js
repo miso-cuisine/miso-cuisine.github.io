@@ -115,10 +115,10 @@ setTimeout(backfillImgs,5000);
 const pdb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const q=indexedDB.open('miso-photos',2);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('p'))q.result.createObjectStore('p')};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
   const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('p',m),st=t.objectStore('p');const r=f(st);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
   return{all:()=>open().then(db=>new Promise((res,rej)=>{const o={},c=db.transaction('p').objectStore('p').openCursor();c.onsuccess=()=>{const x=c.result;if(x){o[x.key]=x.value;x.continue()}else res(o)};c.onerror=()=>rej(c.error)})),put:(k,v)=>tx('readwrite',st=>st.put(v,k))}})();
-const simpl=t=>norm(t).replace(/\b(au|a la|aux|du|de la|des|de|la|le|les|et|en|thermomix|mambo|robot|maison|facile)\b/g,' ').split(/[^a-z0-9]+/).filter(w=>w.length>2);
+const simpl=t=>norm(t).replace(/\(.*?\)/g,' ').replace(/\b(au|a la|aux|du|de la|des|de|la|le|les|et|en|thermomix|mambo|robot|maison|facile|air|fryer|l)\b/g,' ').split(/[^a-z0-9]+/).filter(w=>w.length>2);
 async function findBasePhoto(r){
   const P=proxy()+(proxy().includes('?')?'&':'?')+'url=';
-  const h=await (await fetch(P+encodeURIComponent('https://www.marmiton.org/recettes/recherche.aspx?aqt='+encodeURIComponent(r.title)))).text();
+  const h=await (await fetch(P+encodeURIComponent('https://www.marmiton.org/recettes/recherche.aspx?aqt='+encodeURIComponent(r.title.replace(/\s*\(.*?\)/g,'').replace(/^(.*?) à l'air fryer$/i,'$1 air fryer'))))).text();
   const links=[...new Set(h.match(/https:\/\/www\.marmiton\.org\/recettes\/recette_[a-z0-9-]+_\d+\.aspx/g)||[])].slice(0,8);if(!links.length)return null;
   const w=simpl(r.title);const sc=l=>{const sl=l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-');return w.filter(x=>sl.some(y=>y.startsWith(x.slice(0,5)))).length};
   const ex=l=>l.replace(/^.*recette_|_\d+\.aspx$/g,'').split('-').filter(y=>y.length>2&&!/^(facile|maison|rapide|recette|traditionnelle|meilleure|grand|mere|express|leger|legere|classique|simple|aux|les|des|une|pour)$/.test(y)&&!w.some(x=>y.startsWith(x.slice(0,5)))).length;const best=links.map((l,i)=>({l,s:sc(l)*10-ex(l)*4-i})).sort((a,b)=>b.s-a.s)[0];if(sc(best.l)<Math.min(2,w.length))return null;
@@ -129,7 +129,7 @@ let bRun=false,gT=0;const gridSoon=()=>{clearTimeout(gT);gT=setTimeout(()=>{if(S
 async function basePhotos(first){
   if(!PWA||!proxy())return;if(bRun){if(first)setTimeout(()=>basePhotos(first),3000);return}bRun=true;
   try{
-    const now=Date.now(),need=r=>{const b=S.bimg[r.id];return!b||(!b.img&&now-(b.at||0)>30*864e5)};
+    const now=Date.now(),need=r=>{const b=S.bimg[r.id];return!b||(!b.img&&(now-(b.at||0)>30*864e5||(b.at||0)<1797847200000))};
     let list=BASE.filter(need);if(first){const f=list.find(r=>r.id===first);list=f?[f]:[]}const one=async r=>{
       let v=null;try{v=await findBasePhoto(r)}catch(e){}
       const rec={...(v||{}),at:Date.now()};S.bimg[r.id]=rec;try{await pdb.put(r.id,rec)}catch(e){}
