@@ -88,7 +88,7 @@ function pagePick(doc,main){
   lists.filter(x=>!ingL.includes(x)&&after(x.el)&&x.items.filter(t=>t.length>=20).length>=Math.ceil(x.items.length*.6)).slice(0,4).forEach(x=>steps.push(...x.items));
   if(!steps.length){for(const e of main.querySelectorAll('p,h2,h3,h4,div')){if(!after(e)||e.querySelector('p,div,ul,ol'))continue;const t=txtOf(e);if(!t)continue;
     if(steps.length&&isStop(t))break;if(t.length<20||JUNK.test(t)||JUNK2.test(t)||H_STEP.test(t))continue;steps.push(t.replace(/^(?:[ée]tape\s*\d+\s*[:.\-–]?\s*|\d+\s*[.)\-–]\s+)/i,''));if(steps.length>=30)break}}
-  return{ing,steps,title:'',img:''};
+  return{ing,steps:mergeWrapped(steps),title:'',img:''};
 }
 function fromHTML(html,url){
   const doc=new DOMParser().parseFromString(html,'text/html');

@@ -64,16 +64,28 @@ const JUNK2=/(connecter|connectez|réagir|copier le lien|j[’']ai testé|une qu
 const QONLY=new RegExp(QTY+'(?:'+UNIT+')?$','i');
 const QSTART=new RegExp(QTY,'i');
 function mins(s){s=String(s||'');const h=s.match(/(\d+)\s*h(?![a-z])/i),m=s.match(/(\d+)\s*(?:min|mn)/i);let v=(h?+h[1]*60:0)+(m?+m[1]:0);if(!h&&!m&&/^\d+$/.test(s.trim()))v=+s.trim();return v}
+/* recolle les phrases coupées en fin de ligne (« ajouter le sucre » + « pour faire une meringue. ») */
+const OPEN_END=t=>!/[.!?…:;]\s*$/.test(t);
+function mergeWrapped(a){const out=[];for(const x of a){const p=out[out.length-1];if(p&&OPEN_END(p)&&/^[a-zà-ÿœ(«"'0-9]/.test(x))out[out.length-1]=p+' '+x;else out.push(x)}return out}
 function sectionParse(J,clean1,okStep){
   const isHead=l=>/:\s*$/.test(l)&&l.length<70&&!QSTART.test(l)&&!/^(pour|temps|dur[ée]e|cuisson|pr[ée]paration|portions?|difficult|co[uû]t)\b/i.test(l)&&!JUNK.test(l);
-  let cur='',label='',secs=0,nI=0;const ing=[],steps=[];
-  for(const l of J){
-    if(isStop(l)&&secs)break;
+  const END=/^(commentaires?|\d+ commentaires?|partager|vous (pourriez|aimerez)|recettes? similaires|d'autres recettes|libell[ée]s|publi[ée] par|articles? (plus|similaires|r[ée]cents))/i;
+  let cur='',label='',secs=0,nI=0,hasStep=false;const ing=[],steps=[];
+  for(let i=0;i<J.length;i++){const l=J[i];
+    if(secs&&END.test(l))break;
     if(JUNK.test(l)||JUNK2.test(l))continue;
-    if(isHead(l)){cur=l.replace(/\s*:\s*$/,'');label=cur;secs++;ing.push('# '+cur);continue}
+    if(isHead(l)){
+      let h=l.replace(/\s*:\s*$/,'');
+      // titre coupé sur deux lignes (« Biscuit » / « à la noix de coco : »)
+      const pv=J[i-1]||'';if(pv&&pv.length<30&&!QSTART.test(pv)&&!/[.!?,;:)]$/.test(pv)&&pv.split(/\s+/).length<=3&&/^[a-zà-ÿ]/.test(h)){h=pv+' '+h;if(ing[ing.length-1]===pv)ing.pop();if(steps[steps.length-1]&&steps[steps.length-1].endsWith(pv)){const t=steps.pop().slice(0,-pv.length).trim();if(t)steps.push(t)}}
+      cur=h.charAt(0).toUpperCase()+h.slice(1);label=cur;secs++;hasStep=false;ing.push('# '+cur);continue}
     if(!cur)continue;
-    if(QSTART.test(l)&&l.length<90){ing.push(l);nI++;continue}
-    const s=clean1(l);if(okStep(s)){steps.push((label?label+' : ':'')+s);label=''}
+    const last=steps[steps.length-1];
+    if(hasStep&&last&&OPEN_END(last)&&(/^[a-zà-ÿœ(]/.test(l)||QSTART.test(l))){steps[steps.length-1]=last+' '+l;continue}
+    if(!hasStep&&QSTART.test(l)&&l.length<90){ing.push(l);nI++;continue}
+    const s=clean1(l);
+    if(!hasStep&&l.length<45&&!/[.!?]$/.test(l)&&!/^(m[ée]langer|ajouter|mettre|verser|faire|cuire|pr[ée]chauffer|monter|fouetter|battre|couper|laisser|porter|incorporer|r[ée]server|d[ée]poser|[ée]taler)\b/i.test(l)){ing.push(l);continue}
+    if(okStep(s)||(hasStep&&s.length>3)){steps.push((label?label+' : ':'')+s);label='';hasStep=true}
   }
   const clean=ing.filter((x,i)=>!(/^#/.test(x)&&(i===ing.length-1||/^#/.test(ing[i+1]))));
   return secs&&nI>=3?{ing:clean,steps}:null;
@@ -110,6 +122,7 @@ function localParse(txt,url){
   if(!steps.length){for(let i=0;i<J.length;i++){const l=J[i];if(/^[ée]tape\s*\d+\s*:?$/i.test(l)&&J[i+1]){const s=clean1(J[i+1]);if(okStep(s))steps.push(s);i++}else if(/^(?:[ée]tape\s*\d+\s*[:.\-–]?\s*\S|\d{1,2}[.)]\s+\D)/i.test(l)){const s=clean1(l);if(okStep(s))steps.push(s)}}}
   /* 5 bis. recettes de blog en plusieurs parties (« Biscuit : », « Crème : »…) sans titres Ingrédients / Préparation */
   if(!J.some(l=>H_ING.test(l)&&l.length<40)||!steps.length){const sp=sectionParse(J,clean1,okStep);if(sp&&(sp.steps.length>steps.length||!J.some(l=>H_ING.test(l)&&l.length<40))){ing=sp.ing;if(sp.steps.length)steps=sp.steps}}
+  steps=mergeWrapped(steps);
   /* 6. astuce */
   let tips='';J.forEach((l,i)=>{if(tips||!H_TIP.test(l))return;const t=[];for(let k=i+1;k<J.length&&t.length<3;k++){const x=J[k];if(isStop(x)||H_ING.test(x)||H_STEP.test(x))break;if(JUNK.test(x)||JUNK2.test(x))continue;t.push(x)}tips=t.join(' ')});
   /* 7. infos */
