@@ -64,6 +64,20 @@ const JUNK2=/(connecter|connectez|réagir|copier le lien|j[’']ai testé|une qu
 const QONLY=new RegExp(QTY+'(?:'+UNIT+')?$','i');
 const QSTART=new RegExp(QTY,'i');
 function mins(s){s=String(s||'');const h=s.match(/(\d+)\s*h(?![a-z])/i),m=s.match(/(\d+)\s*(?:min|mn)/i);let v=(h?+h[1]*60:0)+(m?+m[1]:0);if(!h&&!m&&/^\d+$/.test(s.trim()))v=+s.trim();return v}
+function sectionParse(J,clean1,okStep){
+  const isHead=l=>/:\s*$/.test(l)&&l.length<70&&!QSTART.test(l)&&!/^(pour|temps|dur[ée]e|cuisson|pr[ée]paration|portions?|difficult|co[uû]t)\b/i.test(l)&&!JUNK.test(l);
+  let cur='',label='',secs=0,nI=0;const ing=[],steps=[];
+  for(const l of J){
+    if(isStop(l)&&secs)break;
+    if(JUNK.test(l)||JUNK2.test(l))continue;
+    if(isHead(l)){cur=l.replace(/\s*:\s*$/,'');label=cur;secs++;ing.push('# '+cur);continue}
+    if(!cur)continue;
+    if(QSTART.test(l)&&l.length<90){ing.push(l);nI++;continue}
+    const s=clean1(l);if(okStep(s)){steps.push((label?label+' : ':'')+s);label=''}
+  }
+  const clean=ing.filter((x,i)=>!(/^#/.test(x)&&(i===ing.length-1||/^#/.test(ing[i+1]))));
+  return secs&&nI>=3?{ing:clean,steps}:null;
+}
 function localParse(txt,url){
   const raw=String(txt).split(/\r?\n/).map(l=>l.replace(/[ \s]+/g,' ').trim());
   /* 1. on enlève les commentaires des lecteurs */
@@ -94,6 +108,8 @@ function localParse(txt,url){
     const out=[];for(let k=i+1;k<J.length;k++){const x=J[k];if(isStop(x)||H_ING.test(x))break;const s=clean1(x);if(okStep(s))out.push(s)}
     if(out.length)steps=out});
   if(!steps.length){for(let i=0;i<J.length;i++){const l=J[i];if(/^[ée]tape\s*\d+\s*:?$/i.test(l)&&J[i+1]){const s=clean1(J[i+1]);if(okStep(s))steps.push(s);i++}else if(/^(?:[ée]tape\s*\d+\s*[:.\-–]?\s*\S|\d{1,2}[.)]\s+\D)/i.test(l)){const s=clean1(l);if(okStep(s))steps.push(s)}}}
+  /* 5 bis. recettes de blog en plusieurs parties (« Biscuit : », « Crème : »…) sans titres Ingrédients / Préparation */
+  if(!J.some(l=>H_ING.test(l)&&l.length<40)||!steps.length){const sp=sectionParse(J,clean1,okStep);if(sp&&(sp.steps.length>steps.length||!J.some(l=>H_ING.test(l)&&l.length<40))){ing=sp.ing;if(sp.steps.length)steps=sp.steps}}
   /* 6. astuce */
   let tips='';J.forEach((l,i)=>{if(tips||!H_TIP.test(l))return;const t=[];for(let k=i+1;k<J.length&&t.length<3;k++){const x=J[k];if(isStop(x)||H_ING.test(x)||H_STEP.test(x))break;if(JUNK.test(x)||JUNK2.test(x))continue;t.push(x)}tips=t.join(' ')});
   /* 7. infos */

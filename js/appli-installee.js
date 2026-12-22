@@ -66,9 +66,20 @@ function fromHTML(html,url){
     const im=[].concat(rec.image||[])[0];let img=typeof im==='string'?im:(im&&(im.url||im.contentUrl))||'';if(!img)img=(doc.querySelector('meta[property="og:image"]')||{}).content||'';try{img=new URL(img,url).href}catch(e){img=''}if(!/^https:\/\//.test(img))img='';
     return{img,title,serv,yu:cat==='dessert'&&/part|portion/i.test(y)?'parts':'pers.',cat,prot:cat==='dessert'?'veggie':guessProt(title+' '+ing.join(' ')),seasons:[],prep,cook,diff:1,bud:1,ing,steps,tips:'',url,fromImport:true,warn};
   }
-  doc.querySelectorAll('script,style,noscript,svg,nav,footer,header,aside,form,iframe').forEach(e=>e.remove());
-  doc.querySelectorAll('br,p,div,li,h1,h2,h3,h4,h5,tr,section,article,dt,dd').forEach(e=>e.append('\n'));
-  return localParse(doc.body?doc.body.textContent:'',url);
+  /* pas de données Recette : on lit le texte de l'article (blogs…) */
+  const meta=n=>(doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`)||{}).content||'';
+  const ogT=meta('og:title'),ogI=meta('og:image')||meta('twitter:image');
+  doc.querySelectorAll('script,style,noscript,svg,nav,footer,header,aside,form,iframe,.comments,#comments,.sidebar,.widget').forEach(e=>e.remove());
+  const main=[...doc.querySelectorAll('.post-body,.entry-content,[itemprop="articleBody"],.post-content,.article-content,article,main')].sort((a,b)=>b.textContent.length-a.textContent.length)[0]||doc.body;
+  let img=ogI;if(!img){const im=[...(main||doc).querySelectorAll('img')].find(i=>{const w=+i.getAttribute('width')||0;return!w||w>=250});if(im)img=im.getAttribute('src')||im.getAttribute('data-src')||''}
+  try{img=img?new URL(img,url).href:''}catch(e){img=''}
+  const h1=(doc.querySelector('.post-title,.entry-title,h1')||{}).textContent||'';
+  main.querySelectorAll('br,p,div,li,h1,h2,h3,h4,h5,tr,section,article,dt,dd,b,strong').forEach(e=>{if(/^(br|p|div|li|h\d|tr|section|article|dt|dd)$/i.test(e.tagName))e.append('\n')});
+  const d=localParse((main?main.textContent:''),url);
+  const t=(ogT||h1).replace(/\s+/g,' ').trim().replace(/\s*[-|–]\s*[^-|–]{2,40}$/,'');
+  if(t&&t.length<120)d.title=t.charAt(0).toUpperCase()+t.slice(1);
+  if(/^https:\/\//.test(img))d.img=img;
+  return d;
 }
 async function importURL(u,st){
   if(!/^https?:\/\//i.test(u)){st.textContent='Colle une adresse qui commence par https://';return}
