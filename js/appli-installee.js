@@ -48,13 +48,55 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.on){camS
 /* import par adresse : fiche recette cachée dans la page */
 const proxy=()=>(lsGet('proxy')||'https://miso-relais.g-laveau.workers.dev/').trim();
 function isoMin(s){const m=String(s||'').match(/P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);return m?(+m[1]||0)*60+(+m[2]||0):0}
+/* ---- pages sans données « Recette » : extensions de recettes des blogs, microdonnées, listes ---- */
+const txtOf=e=>(e?e.textContent:'').replace(/[ \s]+/g,' ').trim();
+const PLUGINS=[
+  ['.wprm-recipe-ingredient','.wprm-recipe-instruction-text,.wprm-recipe-instruction','.wprm-recipe-group-name','.wprm-recipe-name'],
+  ['.tasty-recipes-ingredients li','.tasty-recipes-instructions li,.tasty-recipes-instructions p','.tasty-recipes-ingredients h4','.tasty-recipes-title'],
+  ['.mv-create-ingredients li','.mv-create-instructions li','.mv-create-ingredients h3,.mv-create-ingredients h4','.mv-create-title'],
+  ['#zlrecipe-ingredients-list li,.zrdn-ingredients li','#zlrecipe-instructions-list li,.zrdn-instructions li','',''],
+  ['.cooked-single-ingredient','.cooked-dir-content','.cooked-heading',''],
+  ['.ERSIngredients li','.ERSInstructions li','',''],
+  ['.wpurp-recipe-ingredient','.wpurp-recipe-instruction-text','',''],
+  ['.recipe-ingredients li,.ingredients-list li,.recipe__ingredients li,.liste-ingredients li','.recipe-instructions li,.recipe-steps li,.recipe__steps li,.instructions li,.preparation li,.etapes li','',''],
+  ['.hrecipe .ingredient,.h-recipe .p-ingredient','.hrecipe .instructions li,.h-recipe .e-instructions li','',''],
+];
+function pagePick(doc,main){
+  // 1. extensions de recettes connues (WordPress, etc.)
+  for(const[si,ss,sg,st] of PLUGINS){
+    const ie=[...doc.querySelectorAll(si)];if(ie.length<2)continue;
+    const ing=[];if(sg){const all=[...doc.querySelectorAll(si+','+sg)];all.forEach(e=>{const t=txtOf(e);if(!t)return;if(e.matches(sg))ing.push('# '+t.replace(/\s*:$/,''));else ing.push(t)})}else ie.forEach(e=>{const t=txtOf(e);if(t)ing.push(t)});
+    const steps=[...doc.querySelectorAll(ss)].map(txtOf).filter(t=>t.length>3);
+    return{ing:ing.filter((x,i,a)=>!/^#/.test(x)||(a[i+1]&&!/^#/.test(a[i+1]))),steps:[...new Set(steps)],title:st?txtOf(doc.querySelector(st)):''};
+  }
+  // 2. microdonnées schema.org
+  const md=doc.querySelector('[itemtype*="schema.org/Recipe" i]');
+  if(md){const ing=[...md.querySelectorAll('[itemprop="recipeIngredient"],[itemprop="ingredients"]')].map(txtOf).filter(Boolean);
+    let steps=[];md.querySelectorAll('[itemprop="recipeInstructions"]').forEach(e=>{const li=e.querySelectorAll('li,p,[itemprop="text"]');if(li.length)li.forEach(x=>{const t=txtOf(x);if(t.length>3)steps.push(t)});else{const t=txtOf(e);if(t)steps.push(...t.split(/(?<=\.)\s+(?=[A-ZÉÈÀ])/))}});
+    const im=md.querySelector('[itemprop="image"]');const img=im?(im.getAttribute('src')||im.getAttribute('content')||im.getAttribute('href')||''):'';
+    if(ing.length>=2)return{ing,steps:[...new Set(steps)],title:txtOf(md.querySelector('[itemprop="name"]')),img};}
+  // 3. listes de l'article : une liste de quantités = ingrédients, les listes ou paragraphes qui suivent = étapes
+  if(!main)return null;
+  const lists=[...main.querySelectorAll('ul,ol')].map(el=>({el,items:[...el.children].filter(c=>c.tagName==='LI').map(txtOf).filter(Boolean)})).filter(x=>x.items.length>=2);
+  const isQ=t=>QSTART.test(t)&&t.length<110;
+  const ingL=lists.filter(x=>x.items.filter(isQ).length>=Math.max(2,Math.ceil(x.items.length*.6)));
+  if(!ingL.length)return null;
+  const head=el=>{let e=el.previousElementSibling,n=0;while(e&&n<3){const t=txtOf(e);if(t&&t.length<70&&(/^H[2-6]$/.test(e.tagName)||/:$/.test(t)||e.querySelector('b,strong')&&t.length<50))return t.replace(/\s*:$/,'');if(t.length>=70)return'';e=e.previousElementSibling;n++}return''};
+  const ing=[];ingL.forEach(x=>{const h=head(x.el);if(ingL.length>1&&h&&!H_ING.test(h))ing.push('# '+h);ing.push(...x.items)});
+  const last=ingL[ingL.length-1].el,after=e=>!!(last.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)&&!last.contains(e);
+  let steps=[];
+  lists.filter(x=>!ingL.includes(x)&&after(x.el)&&x.items.filter(t=>t.length>=20).length>=Math.ceil(x.items.length*.6)).slice(0,4).forEach(x=>steps.push(...x.items));
+  if(!steps.length){for(const e of main.querySelectorAll('p,h2,h3,h4,div')){if(!after(e)||e.querySelector('p,div,ul,ol'))continue;const t=txtOf(e);if(!t)continue;
+    if(steps.length&&isStop(t))break;if(t.length<20||JUNK.test(t)||JUNK2.test(t)||H_STEP.test(t))continue;steps.push(t.replace(/^(?:[ée]tape\s*\d+\s*[:.\-–]?\s*|\d+\s*[.)\-–]\s+)/i,''));if(steps.length>=30)break}}
+  return{ing,steps,title:'',img:''};
+}
 function fromHTML(html,url){
   const doc=new DOMParser().parseFromString(html,'text/html');
   const dec=s=>{const t=doc.createElement('textarea');t.innerHTML=String(s??'');return t.value.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()};
   let rec=null;const find=o=>{if(!o||rec)return;if(Array.isArray(o)){o.forEach(find);return}if(typeof o!=='object')return;const t=[].concat(o['@type']||[]);if(t.some(x=>/recipe/i.test(x))){rec=o;return}if(o['@graph'])find(o['@graph']);if(o.mainEntity)find(o.mainEntity)};
   for(const s of doc.querySelectorAll('script[type="application/ld+json"]')){try{find(JSON.parse(s.textContent))}catch(e){}}
   if(rec){
-    const steps=[];const walk=x=>{if(!x)return;if(typeof x==='string'){x.split(/\n+/).map(dec).filter(Boolean).forEach(s=>steps.push(s));return}if(Array.isArray(x)){x.forEach(walk);return}if(x.itemListElement)walk(x.itemListElement);else if(x.text)steps.push(dec(x.text));else if(x.name)steps.push(dec(x.name))};
+    const steps=[];const walk=x=>{if(!x)return;if(typeof x==='string'){x.replace(/<\/(?:p|li|div|h\d)>|<br\s*\/?>/gi,'\n').split(/\n+/).map(dec).filter(Boolean).forEach(s=>steps.push(s));return}if(Array.isArray(x)){x.forEach(walk);return}if(x.itemListElement)walk(x.itemListElement);else if(x.text)walk(String(x.text));else if(x.name)steps.push(dec(x.name))};
     walk(rec.recipeInstructions);
     const steps2=steps.flatMap(s=>s.replace(/(\d)([A-ZÉÈÀÂ][a-zéèàâ])/g,'$1.\n$2').split('\n')).map(s=>s.trim()).filter(s=>s&&!/^ajoutez? le couvercle( avec le gobelet doseur)?\.?$/i.test(s));steps.length=0;steps.push(...steps2);
     const ing=[].concat(rec.recipeIngredient||rec.ingredients||[]).map(dec).filter(Boolean).map(s=>{const m=s.match(/^(.*?\S)\s+[-–:]\s+([\d½¼¾].*)$/);return m?m[2]+' '+m[1].charAt(0).toLowerCase()+m[1].slice(1):s});
@@ -73,12 +115,15 @@ function fromHTML(html,url){
   const main=[...doc.querySelectorAll('.post-body,.entry-content,[itemprop="articleBody"],.post-content,.article-content,article,main')].sort((a,b)=>b.textContent.length-a.textContent.length)[0]||doc.body;
   let img=ogI;if(!img){const im=[...(main||doc).querySelectorAll('img')].find(i=>{const w=+i.getAttribute('width')||0;return!w||w>=250});if(im)img=im.getAttribute('src')||im.getAttribute('data-src')||''}
   try{img=img?new URL(img,url).href:''}catch(e){img=''}
-  const h1=(doc.querySelector('.post-title,.entry-title,h1')||{}).textContent||'';
+  const h1=(doc.querySelector('.post-title,.entry-title,h1')||{}).textContent||(doc.querySelector('title')||{}).textContent||'';
   main.querySelectorAll('br,p,div,li,h1,h2,h3,h4,h5,tr,section,article,dt,dd,b,strong').forEach(e=>{if(/^(br|p|div|li|h\d|tr|section|article|dt|dd)$/i.test(e.tagName))e.append('\n')});
   const d=localParse((main?main.textContent:''),url);
+  const pk=pagePick(doc,main);
+  if(pk){if(pk.ing.length>=2)d.ing=pk.ing;if(pk.steps.length)d.steps=pk.steps;if(pk.title&&!ogT)d.title=pk.title;if(pk.img&&!ogI)try{img=new URL(pk.img,url).href}catch(e){}
+    d.warn=(d.warn||[]).filter(w=>!(pk.ing.length>=2&&/ingr[ée]dient/i.test(w))&&!(pk.steps.length&&/[ée]tapes/i.test(w)))}
   const t=(ogT||h1).replace(/\s+/g,' ').trim().replace(/\s*[-|–]\s*[^-|–]{2,40}$/,'');
   if(t&&t.length<120)d.title=t.charAt(0).toUpperCase()+t.slice(1);
-  if(/^https:\/\//.test(img))d.img=img;
+  d.img=/^https:\/\//.test(img||'')?img:'';
   return d;
 }
 async function importURL(u,st){
