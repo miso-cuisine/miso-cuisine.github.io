@@ -1,5 +1,5 @@
 // VERSION : à augmenter après chaque modification (miso-v19 -> miso-v20…)
-const V='miso-v35';
+const V='miso-v36';
 const CORE=['./','./index.html','./miso.css','./logo.png','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png',
   './js/ajout-recette.js','./js/appli-installee.js','./js/catalogue.js','./js/courses-menus.js','./js/donnees.js','./js/envoyer.js','./js/reglages-ecran.js','./js/famille.js','./js/profil.js','./js/fiche-recette.js','./js/frigo.js','./js/minuteurs.js','./js/outils.js','./js/partage-sauvegarde.js','./js/recettes.js','./js/reglages.js','./js/remplacements.js','./js/robot-ingredients.js','./js/routeur.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});

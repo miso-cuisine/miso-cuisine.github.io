@@ -111,7 +111,7 @@ function fromHTML(html,url){
   /* pas de données Recette : on lit le texte de l'article (blogs…) */
   const meta=n=>(doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`)||{}).content||'';
   const ogT=meta('og:title'),ogI=meta('og:image')||meta('twitter:image');
-  doc.querySelectorAll('script,style,noscript,svg,nav,footer,header,aside,form,iframe,.comments,#comments,.sidebar,.widget').forEach(e=>e.remove());
+  doc.querySelectorAll('script,style,noscript,svg,nav,footer,aside,form,iframe,.comments,#comments,.sidebar,#sidebar,.sidebar-container,.widget:not(.Blog):not(.Blog1),.related-posts,.share-buttons').forEach(e=>e.remove());
   const main=[...doc.querySelectorAll('.post-body,.entry-content,[itemprop="articleBody"],.post-content,.article-content,article,main')].sort((a,b)=>b.textContent.length-a.textContent.length)[0]||doc.body;
   let img=ogI;if(!img){const im=[...(main||doc).querySelectorAll('img')].find(i=>{const w=+i.getAttribute('width')||0;return!w||w>=250});if(im)img=im.getAttribute('src')||im.getAttribute('data-src')||''}
   try{img=img?new URL(img,url).href:''}catch(e){img=''}
