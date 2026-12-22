@@ -72,7 +72,7 @@ function sectionParse(J,clean1,okStep){
   const END=/^(commentaires?|\d+ commentaires?|partager|vous (pourriez|aimerez)|recettes? similaires|d'autres recettes|libell[ée]s|publi[ée] par|articles? (plus|similaires|r[ée]cents))/i;
   let cur='',label='',secs=0,nI=0,hasStep=false;const ing=[],steps=[];
   for(let i=0;i<J.length;i++){const l=J[i];
-    if(secs&&END.test(l))break;
+    if(END.test(l)||isStop(l)&&!isHead(l)){if(secs)break;continue}
     if(JUNK.test(l)||JUNK2.test(l))continue;
     if(isHead(l)){
       let h=l.replace(/\s*:\s*$/,'');
@@ -121,7 +121,7 @@ function localParse(txt,url){
     if(out.length)steps=out});
   if(!steps.length){for(let i=0;i<J.length;i++){const l=J[i];if(/^[ée]tape\s*\d+\s*:?$/i.test(l)&&J[i+1]){const s=clean1(J[i+1]);if(okStep(s))steps.push(s);i++}else if(/^(?:[ée]tape\s*\d+\s*[:.\-–]?\s*\S|\d{1,2}[.)]\s+\D)/i.test(l)){const s=clean1(l);if(okStep(s))steps.push(s)}}}
   /* 5 bis. recettes de blog en plusieurs parties (« Biscuit : », « Crème : »…) sans titres Ingrédients / Préparation */
-  if(!J.some(l=>H_ING.test(l)&&l.length<40)||!steps.length){const sp=sectionParse(J,clean1,okStep);if(sp&&(sp.steps.length>steps.length||!J.some(l=>H_ING.test(l)&&l.length<40))){ing=sp.ing;if(sp.steps.length)steps=sp.steps}}
+  if(!best){const sp=sectionParse(J,clean1,okStep);if(sp){ing=sp.ing;if(sp.steps.length>=steps.length)steps=sp.steps}}
   steps=mergeWrapped(steps);
   /* 6. astuce */
   let tips='';J.forEach((l,i)=>{if(tips||!H_TIP.test(l))return;const t=[];for(let k=i+1;k<J.length&&t.length<3;k++){const x=J[k];if(isStop(x)||H_ING.test(x)||H_STEP.test(x))break;if(JUNK.test(x)||JUNK2.test(x))continue;t.push(x)}tips=t.join(' ')});
