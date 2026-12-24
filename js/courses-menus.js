@@ -3,15 +3,21 @@
 const RAY=[['Boulangerie',/(\bpain\b|baguette|brioche|pate (brisee|feuilletee|sablee|a pizza)|pain de mie)/],['Boissons & alcools',/(\bvin\b|rhum|biere|cidre|cognac|amaretto|alcool|\bjus d'orange\b)/],['Boucherie & poisson',/(boeuf|veau|porc|agneau|poulet|dinde|canard|lardon|jambon|saucisse|chorizo|bacon|pancetta|guanciale|viande|hache|steak|paleron|plat de cotes|os a moelle|saumon|thon|cabillaud|poisson|crevette|moule|anchois|\blieu\b|colin|merlu|cuisses?)/],['Épicerie salée',/(pates|spaghetti|lasagne|\briz\b|lentille|pois chiche|haricots rouges|semoule|quinoa|boite|conserve|concassees|concentre|passata|sauce tomate|bouillon|huile|vinaigre|moutarde|mayonnaise|olive|curry|cumin|paprika|curcuma|piment|muscade|cannelle|origan|herbes de provence|girofle|\bpoivre\b|\bsel\b|tahini|lait de coco|pate de curry|grains)/],['Crèmerie',/(lait|beurre|creme|oeuf|yaourt|fromage|gruyere|emmental|parmesan|pecorino|comte|mozzarella|reblochon|mascarpone|ricotta|feta|chevre|camembert)/],['Épicerie sucrée',/(sucre|farine|chocolat|cacao|levure|vanill|miel|confiture|biscuit|amande|noix|noisette|pepites|maizena|fecule|cassonade|cafe|feve)/],['Fruits & légumes',/(pomme|poire|banane|citron|orange|clementine|tomate|courgette|aubergine|poivron|carotte|oignon|echalote|\bail\b|poireau|potiron|courge|butternut|champignon|salade|laitue|epinard|chou|brocoli|navet|celeri|concombre|haricots? verts|petits pois|radis|asperge|artichaut|fenouil|avocat|fraise|cerise|framboise|abricot|peche|melon|kiwi|raisin|figue|persil|basilic|coriandre|ciboulette|aneth|menthe|thym|laurier|gingembre|patate|betterave|rhubarbe|chataigne|bouquet garni|grelots)/]];
 const RAY_ORDER=['Fruits & légumes','Boucherie & poisson','Crèmerie','Boulangerie','Épicerie salée','Épicerie sucrée','Boissons & alcools','Autres'];
 const rayOf=n=>{const t=norm(n);for(const[r,re]of RAY)if(re.test(t))return r;return'Autres'};
-const ckey=n=>norm(n).replace(/\(.*?\)/g,' ').replace(/[^a-z ]+/g,' ').split(/\s+/).filter(w=>w&&!['de','d','du','des','la','le','les'].includes(w)).map(w=>w.replace(/(s|x)$/,'')).join(' ');
+/* mots qui ne changent pas l'article à acheter : « oignon émincé » = « oignon » */
+const KEY_STOP=new Set('de d du des la le les l emince eminces emincee emincees cisele ciseles ciselee ciselees epluche epluches epluchee epluchees jaune jaunes mou fondu ramolli moyen moyens moyenne moyennes'.split(' '));
+/* « gousse » et « gousses » : la même unité, au pluriel à partir de 2 */
+const PLUR=/^(sachet|tranche|gousse|brin|feuille|boîte|botte|branche|verre|tasse|pot|cube|poignée|pincée|filet|morceau|zeste)(s|x)?$/;
+const unit1=u=>{const m=String(u||'').match(PLUR);return m?m[1]:u||''};
+const unitN=(u,q)=>PLUR.test(u||'')?unit1(u)+(q>=2?(unit1(u)==='morceau'?'x':'s'):''):u;
+const ckey=n=>norm(n).replace(/\(.*?\)/g,' ').replace(/[^a-z ]+/g,' ').split(/\s+/).filter(w=>w&&!KEY_STOP.has(w)).map(w=>w.replace(/(s|x)$/,'')).join(' ');
 function baseUnit(q,u){if(q==null)return[q,u];if(u==='kg')return[q*1000,'g'];if(u==='mg')return[q/1000,'g'];if(u==='l')return[q*1000,'ml'];if(u==='cl')return[q*10,'ml'];if(u==='dl')return[q*100,'ml'];return[q,u]}
 function addIngredients(r,f,label){
   let n=0;
   for(const l of r.ing||[]){
     const p=parseIng(l);if(p.h)continue;const nn=norm(p.n);if(/^eau\b|^eau (froide|tiede|chaude)/.test(nn))continue;
     let[q,u]=baseUnit(p.q!=null&&!isNaN(p.q)?p.q*f:null,p.u);const key=ckey(p.n);
-    const ex=S.courses.find(x=>!x.done&&x.key===key&&x.u===u);
-    if(ex){if(q!=null&&ex.q!=null)ex.q+=q;else if(q!=null&&ex.q==null)ex.q=null;if(!ex.src.includes(label))ex.src.push(label)}
+    const ex=S.courses.find(x=>!x.done&&(x.key===key||ckey(x.n)===key)&&(unit1(x.u)===unit1(u)||x.q==null&&!x.u||q==null&&!u));
+    if(ex){if(q!=null){ex.q=(ex.q||0)+q;ex.u=unitN(u||ex.u,ex.q)}if(!ex.src.includes(label))ex.src.push(label)}
     else S.courses.push({id:uid('k'),n:p.n,key,q,u,ray:rayOf(p.n),done:false,src:[label]});
     n++;
   }

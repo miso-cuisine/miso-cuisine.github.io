@@ -9,7 +9,7 @@ ${box('Mon profil',`<label class="lb" for="nm">Prénom ou pseudo</label><input i
 ${box('Partager MISO',`<div class="bt"><button class="btn aub" data-k="shareapp">${I('send')} Envoyer MISO à quelqu'un</button></div>`,'Envoie le lien de l\'appli par WhatsApp, e-mail ou SMS, avec l\'explication pour l\'installer.')}
 ${famHTML().replace('class="how" style="margin-top:8px"','class="how set"')}
 ${box('Cuisine',`<p class="lb">Réglages robot affichés par défaut</p>${seg('data-robot',[['mambo','Cecotec Mambo'],['thermomix','Thermomix'],['casserole','Casserole (sans robot)']],S.robot)}
-<p class="lb">Nombre de personnes à l'ouverture d'une recette</p><select id="set-pers" class="pkq">${PERS.map(n=>`<option value="${n}" ${(+lsGet('pers')||0)===n?'selected':''}>${n?n+' personne'+(n>1?'s':''):'Comme dans la recette'}</option>`).join('')}</select>
+<p class="lb">Nombre de personnes à l'ouverture d'une recette</p><select id="set-pers" aria-label="Nombre de personnes à l'ouverture d'une recette" class="pkq">${PERS.map(n=>`<option value="${n}" ${(+lsGet('pers')||0)===n?'selected':''}>${n?n+' personne'+(n>1?'s':''):'Comme dans la recette'}</option>`).join('')}</select>
 <p class="lb">Unité des liquides</p>${seg('data-units',[['auto','Comme dans la recette'],['ml','Millilitres (ml)'],['cl','Centilitres (cl)']],S.units)}
 <p class="hint">Les cuillères, pincées et grammes restent tels quels.</p>`)}
 ${box('Catalogue',np?`<p>${np} recette${np>1?'s':''} retirée${np>1?'s':''} du catalogue.</p><div class="bt"><button class="btn" data-k="unhide">Tout remettre</button></div>`:'<p class="hint" style="margin:0">Aucune recette retirée. Pour retirer une recette fournie que tu n\'aimes pas : bouton « Retirer du catalogue » sur sa fiche.</p>')}

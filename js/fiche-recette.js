@@ -28,7 +28,7 @@ function renderRecipe(id,keep){
   app.innerHTML=`<section class="rh" style="--c:${col}"><div class="wrap"><a class="back" href="#">${I('back')} Catalogue</a>
 <div class="rhg"><div><p class="kick">${esc(cl)} · ${esc(PROT[r.prot]||'')} · ${esc(seas)}${mine?(famCode()&&r.by?' · Ajoutée par '+esc(byName(r)):' · Ma recette'):''}</p><h1>${esc(r.title)}</h1>
 <ul class="facts"><li>Préparation<b>${fmtTime(r.prep)}</b></li><li>Cuisson<b>${fmtTime(r.cook)}</b></li><li>Total<b>${fmtTime(total(r))}</b></li><li>Budget<b>${BUD[r.bud]||'€'}</b></li><li>Difficulté<b>${DIFF[r.diff]||'Facile'}</b></li></ul>
-<div class="acts"><button class="btn aub" data-a="steps">${I('play')} Pas à pas</button>${starsHTML(id,m.rating||0)}<button class="btn ic" data-fav="${esc(id)}" aria-pressed="${!!m.fav}" aria-label="Favori">${I('heart')}</button><button class="btn" data-a="cook">${I('check')} Je l'ai faite</button><button class="btn" data-a="menu">${I('cal')} Au menu</button><button class="btn" data-a="shop">${I('cart')} Courses</button><button class="btn" data-a="send">${I('send')} Envoyer</button><button class="btn" data-a="copy">${I('copy')} Copier</button>${(S.dl||PWA)?`<button class="btn" data-a="img">${I('dl')} Fiche image</button><button class="btn" data-a="print">${I('print')} Imprimer</button>`:''}<button class="btn" data-a="edit">${I('edit')} ${canEdit(r)?'Modifier':'Ma version'}</button>${mine?(canEdit(r)?`<button class="btn ic" data-a="del" aria-label="Supprimer">${I('trash')}</button>`:''):`<button class="btn ghost" data-a="hide">${m.hide?'Remettre dans le catalogue':'Retirer du catalogue'}</button>`}</div></div>${(u=>u?imgTag(u,'rimg'):art(r.cat,'rart'))(photoOf(r))}</div></div></section>
+<div class="acts"><button class="btn aub" data-a="steps">${I('play')} Pas à pas</button>${starsHTML(id,m.rating||0)}<button class="btn ic" data-fav="${esc(id)}" aria-pressed="${!!m.fav}" aria-label="Favori">${I('heart')}</button><button class="btn" data-a="cook">${I('check')} Je l'ai faite</button><button class="btn" data-a="menu">${I('cal')} Au menu</button><button class="btn" data-a="shop">${I('cart')} Courses</button><details class="plus"><summary class="btn">Plus…</summary><div class="acts"><button class="btn" data-a="send">${I('send')} Envoyer</button><button class="btn" data-a="copy">${I('copy')} Copier</button>${(S.dl||PWA)?`<button class="btn" data-a="img">${I('dl')} Fiche image</button><button class="btn" data-a="print">${I('print')} Imprimer</button>`:''}<button class="btn" data-a="edit">${I('edit')} ${canEdit(r)?'Modifier':'Ma version'}</button>${mine?(canEdit(r)?`<button class="btn ic" data-a="del" aria-label="Supprimer">${I('trash')}</button>`:''):`<button class="btn ghost" data-a="hide">${m.hide?'Remettre dans le catalogue':'Retirer du catalogue'}</button>`}</div></details></div></div>${(u=>u?imgTag(u,'rimg'):art(r.cat,'rart'))(photoOf(r))}</div></div></section>
 <div class="wrap rbody"><aside class="ingc"><h2>Ingrédients</h2><div id="porw">${porHTML(r)}</div><div id="ingl">${ingHTML(r)}</div>${subsHTML(r)}</aside>
 <div><div class="sh"><h2>Préparation</h2>${rb?robotSeg():''}</div><div id="mn">${rb?(S.robot==='mambo'?MNOTE:S.robot==='casserole'?CNOTE:''):''}</div><ol class="steps" id="stl">${stepsHTML(r)}</ol>
 ${r.tips?`<div class="tips"><h3>Astuce</h3><p>${esc(r.tips)}</p></div>`:''}
@@ -106,7 +106,7 @@ ${G.on?`<div class="vbar cam">${I('hand')} Passe la main devant la caméra : ver
 <div class="sxm"><div>${body}</div></div>
 ${i>=n?'':`<div class="sxf"><button class="pv" data-a="prev" ${i<0?'disabled':''}>${I('back')} Précédent</button><button class="nx" data-a="next">${i<0?'Commencer':i===n-1?'Terminer':'Suivant'} ${I('next')}</button></div>`}`;
   stepEl.querySelector('.sxm').scrollTop=0;
-  if(S.read&&S.tts&&!S.listening)sayStep();
+  if(S.read&&(S.tts?!S.listening:canSpeak))sayStep();
 }
 function renderStepHead(){const keep=S.read;S.read=false;const y=stepEl.querySelector('.sxm')?.scrollTop||0;renderStep();S.read=keep;const m=stepEl.querySelector('.sxm');if(m)m.scrollTop=y}
 function go(d){const r=get(S.stepId);S.si=Math.max(-1,Math.min(r.steps.length,S.si+d));renderStep()}
@@ -116,8 +116,8 @@ function sayStep(){const r=get(S.stepId);if(!r||!(S.tts||canSpeak))return;const 
 function voiceCmd(text){
   if(stepEl.hidden)return false;const t=' '+norm(text)+' ',now=Date.now();if(now-(S.lastCmd||0)<1400)return false;
   let ok=true;
-  if(/ (suivant|suivante|apres|ensuite|continue|next|avance) /.test(t))go(1);
-  else if(/ (precedent|precedente|retour|recule|avant) /.test(t))go(-1);
+  if(/ (suivant|suivante|apres|ensuite|continue|next|avance|en avant) /.test(t))go(1);
+  else if(/ (precedent|precedente|retour|reviens|recule|arriere) /.test(t))go(-1);
   else if(/ (ferme|fermer|cache) /.test(t)){if(!sheet.hidden)sheet.hidden=true}
   else if(/ (ingredients?|liste) /.test(t))openSheet();
   else if(/ (minuteur|chrono|chronometre|timer) /.test(t)){const r=get(S.stepId),d=r&&S.si>=0&&r.steps[S.si]?durations(r.steps[S.si]):[];if(d.length)startTimer(d[0],r.title+' · étape '+(S.si+1));else ok=false}

@@ -16,7 +16,7 @@ function srStop(){S.srOn=false;S.listening=false;try{S.sr&&S.sr.stop()}catch(e){
 function speakLocal(txt){
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;
     S.speaking=true;if(S.srOn)try{S.sr.stop()}catch(e){}
-    u.onend=u.onerror=()=>{S.speaking=false;if(S.srOn&&!stepEl.hidden)try{S.sr.start()}catch(e){}};speechSynthesis.speak(u)}catch(e){}
+    S.utt=u;u.onend=u.onerror=()=>{if(S.utt!==u)return;S.speaking=false;if(S.srOn&&!stepEl.hidden)try{S.sr.start()}catch(e){}};speechSynthesis.speak(u)}catch(e){}
 }
 /* caméra : balayage de la main */
 const G={on:false};

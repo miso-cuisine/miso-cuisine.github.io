@@ -1,5 +1,5 @@
 /* MISO : apparence. Les couleurs principales sont au début (--aub, --sun, --tom, --leaf…). */
-:root{color-scheme:light dark;--bg:light-dark(#fffaf1,#0b1f22);--ink:light-dark(#12282c,#f3efe6);--mut:light-dark(#5d6b69,#a9bcb9);--line:light-dark(#ecdfc9,#22393c);--soft:light-dark(#f7eedc,#132b2e);--card:light-dark(#ffffff,#10272a);--aub:#0f3036;--sun:#f5a623;--tom:light-dark(#e0521d,#ff7a45);--leaf:#5b8c2a;--f1:"Fraunces",Georgia,serif;--f2:"Figtree",system-ui,sans-serif}
+:root{color-scheme:light dark;--bg:light-dark(#fffaf1,#0b1f22);--ink:light-dark(#12282c,#f3efe6);--mut:light-dark(#5d6b69,#a9bcb9);--line:light-dark(#ecdfc9,#22393c);--soft:light-dark(#f7eedc,#132b2e);--card:light-dark(#ffffff,#10272a);--aub:#0f3036;--sun:#f5a623;--tom:light-dark(#c7430f,#ff7a45);--leaf:#4b7722;--f1:"Fraunces",Georgia,serif;--f2:"Figtree",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f2);overflow-x:clip}
@@ -39,7 +39,7 @@ html{scroll-padding-top:72px}
 .hart{width:100%;max-height:250px;stroke:#fef7e9}.hart path:first-child,.hart ellipse{fill:var(--sun)}
 @media(max-width:520px){.seg button{padding:0 11px}}
 @media(max-width:700px){.hg{grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:start}.hart{max-height:120px}.hg .sr{grid-column:1/-1}}
-.fl{padding:18px 0 4px;display:grid;gap:10px}
+.fl{padding:18px clamp(16px,4vw,32px) 4px;display:grid;gap:10px}
 .seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
 .seg button{border:0;white-space:nowrap;background:none;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--aub);color:#fff}
@@ -273,3 +273,8 @@ body.stepping #toast{bottom:100px}
 .mbr{list-style:none;padding:0;margin:0 0 10px}.mbr li{padding:6px 0;border-bottom:1px dashed rgba(0,0,0,.12);display:flex;gap:8px;align-items:center}
 .chip.hl[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .tag.h{background:#e3f0d3;color:#3d6418}
+
+/* très petits téléphones : le menu tient sur une ligne */
+@media(max-width:360px){.bar .wrap{gap:4px;padding-inline:10px}.bar nav{gap:0;flex-wrap:nowrap}.bar nav a{padding:0 8px}}
+/* fiche recette : les boutons moins utilisés sont rangés sous « Plus… » */
+.plus>summary{list-style:none;cursor:pointer}.plus>summary::-webkit-details-marker{display:none}.plus[open]{flex-basis:100%}.plus[open]>.acts{margin-top:8px}
